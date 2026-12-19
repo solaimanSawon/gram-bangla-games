@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Hind Siliguri", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Baloo Da 2", "Hind Siliguri", system-ui, sans-serif;
+
+  /* Rural Bangladesh Palette */
+  --color-paddy-950: #11351e;
+  --color-paddy-900: #194729;
+  --color-paddy-800: #1f5c35;
+  --color-paddy-700: #287544;
+  --color-paddy-600: #369156;
+  --color-paddy-500: #4ca96a;
+  --color-paddy-200: #c5ebd0;
+  --color-paddy-100: #e7f7ec;
+  --color-paddy-50: #f3fbf5;
+
+  --color-marigold-600: #d97706;
+  --color-marigold-500: #f59e0b;
+  --color-marigold-400: #fbbf24;
+  --color-marigold-200: #fde68a;
+  --color-marigold-100: #fef3c7;
+
+  --color-terracotta-700: #9f3e20;
+  --color-terracotta-600: #c2522d;
+  --color-terracotta-500: #dc6843;
+  --color-terracotta-100: #fce9e1;
+
+  --color-cream-50: #fcf9f2;
+  --color-cream-100: #f5efe0;
+  --color-cream-200: #e9dec6;
+
+  --color-soil-900: #2b2118;
+  --color-soil-700: #574536;
+  --color-soil-500: #856f5c;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.gamcha-accent {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-terracotta-600) 0px,
+    var(--color-terracotta-600) 14px,
+    var(--color-marigold-400) 14px,
+    var(--color-marigold-400) 20px,
+    var(--color-paddy-700) 20px,
+    var(--color-paddy-700) 34px,
+    var(--color-cream-100) 34px,
+    var(--color-cream-100) 38px
+  );
+}

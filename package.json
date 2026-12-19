@@ -1,0 +1,28 @@
+{
+  "name": "gram-bangla-games",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GramBangla Games — Responsive browser platform for traditional Bangladeshi village games",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c green,yellow \"npm run dev --workspace=@gram-bangla/server\" \"npm run dev --workspace=@gram-bangla/web\"",
+    "dev:server": "npm run dev --workspace=@gram-bangla/server",
+    "dev:web": "npm run dev --workspace=@gram-bangla/web",
+    "build": "npm run build --workspace=@gram-bangla/shared && npm run build --workspace=@gram-bangla/server && npm run build --workspace=@gram-bangla/web",
+    "build:shared": "npm run build --workspace=@gram-bangla/shared",
+    "build:server": "npm run build --workspace=@gram-bangla/server",
+    "build:web": "npm run build --workspace=@gram-bangla/web",
+    "typecheck": "npm run typecheck --workspace=@gram-bangla/shared && npm run typecheck --workspace=@gram-bangla/server && npm run typecheck --workspace=@gram-bangla/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
