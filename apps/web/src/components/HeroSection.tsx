@@ -35,7 +35,7 @@ export function HeroSection({ onPlaySevenStones }: HeroSectionProps) {
           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-soil-700 sm:text-lg">
             বিকেলের রোদে উঠোন আর খোলা মাঠের চিরচেনা খেলাগুলোকে আধুনিক ওয়েব প্রযুক্তিতে
             ফিরিয়ে আনছে <strong className="font-semibold text-paddy-900">GramBangla Games</strong>।
-            প্রথম সংযোজন হিসেবে আসছে সবার প্রিয় <strong className="font-semibold text-terracotta-700">সাত চারা (Seven Stones)</strong>।
+            প্রথম সংযোজন হিসেবে আসছে সবার প্রিয় <strong className="font-semibold text-terracotta-700">সাতচাড়া (Seven Stones)</strong>।
           </p>
 
           <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
@@ -44,7 +44,7 @@ export function HeroSection({ onPlaySevenStones }: HeroSectionProps) {
               onClick={onPlaySevenStones}
               className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-paddy-800 to-paddy-700 px-6 py-3.5 text-base font-bold text-white shadow-md shadow-paddy-900/20 transition hover:from-paddy-900 hover:to-paddy-800 active:scale-[0.99]"
             >
-              <span>সাত চারা প্রিভিউ দেখুন</span>
+              <span>সাতচাড়া খেলুন</span>
               <span aria-hidden="true">→</span>
             </button>
 

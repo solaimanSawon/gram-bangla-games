@@ -1,6 +1,6 @@
 # GramBangla Games (গ্রামবাংলা গেমস)
 
-A responsive, mobile-first browser platform for traditional Bangladeshi village games — starting with **Seven Stones (সাত চারা / Sat Chara)**.
+A responsive, mobile-first browser platform for traditional Bangladeshi village games — starting with **Seven Stones (সাতচাড়া / Sat Chara)**.
 
 > **Current Stage:** Phase 1 — Project Foundation (monorepo setup, mobile-first homepage, Phaser 3 readiness preview, Express API health check). Gameplay, authentication, database, and multiplayer are intentionally deferred to upcoming phases.
 

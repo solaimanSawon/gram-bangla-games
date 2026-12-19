@@ -36,10 +36,10 @@ export const GAMES_CATALOG: readonly GameSummary[] = [
     id: 'seven-stones',
     slug: 'seven-stones',
     nameEn: 'Seven Stones (Sat Chara)',
-    nameBn: 'সাত চারা',
+    nameBn: 'সাতচাড়া',
     subtitleBn: 'নিশানা, দৌড় আর দলীয় কৌশলের চিরচেনা খেলা',
     descriptionBn:
-      'মাটির সাতটি চারা সাজিয়ে বল ছুড়ে ভেঙে ফেলা আর প্রতিপক্ষের বল এড়িয়ে আবার চারাগুলো সাজানোর রোমাঞ্চকর গ্রামীণ খেলা।',
+      'মাটির সাতটি চাড়া সাজিয়ে বল ছুড়ে ভেঙে ফেলা আর প্রতিপক্ষের বল এড়িয়ে আবার চাড়াগুলো সাজানোর রোমাঞ্চকর গ্রামীণ খেলা।',
     status: 'featured',
     playersLabelBn: '২–৮ জন খেলোয়াড়',
     durationLabelBn: '৫–১০ মিনিট',

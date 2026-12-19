@@ -63,7 +63,7 @@ export class SevenStonesPreviewScene extends Phaser.Scene {
 
     // Status label confirming Phaser 3 readiness
     this.add
-      .text(width * 0.5, height * 0.37, 'সাত চারা • Seven Stones', {
+      .text(width * 0.5, height * 0.37, 'সাতচাড়া • Seven Stones', {
         fontFamily: '"Baloo Da 2", "Hind Siliguri", sans-serif',
         fontSize: '26px',
         fontStyle: 'bold',

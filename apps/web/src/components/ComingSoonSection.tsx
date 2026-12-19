@@ -57,7 +57,7 @@ export function ComingSoonSection({ games }: ComingSoonSectionProps) {
             </h2>
           </div>
           <p className="max-w-md text-sm text-soil-700">
-            সাত চারার পর ধাপে ধাপে যুক্ত হবে বাংলাদেশের জনপ্রিয় সব লোকজ ও মাঠের খেলা।
+            সাতচাড়ার পর ধাপে ধাপে যুক্ত হবে বাংলাদেশের জনপ্রিয় সব লোকজ ও মাঠের খেলা।
           </p>
         </div>
 

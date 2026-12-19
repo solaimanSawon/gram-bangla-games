@@ -39,7 +39,7 @@ export function Header() {
 
         <nav className="hidden items-center gap-6 text-sm font-semibold text-soil-700 md:flex">
           <a href="#featured-game" className="transition hover:text-paddy-800">
-            সাত চারা
+            সাতচাড়া
           </a>
           <a href="#coming-soon" className="transition hover:text-paddy-800">
             আসন্ন খেলাসমূহ

@@ -18,7 +18,7 @@ export function FeaturedGameCard({ game, onPlayNow }: FeaturedGameCardProps) {
           </h2>
         </div>
         <p className="text-sm text-soil-500">
-          Phase 1 ফাউন্ডেশন • Phaser 3 ইঞ্জিন সংযুক্ত
+          একক-খেলোয়াড় প্রোটোটাইপ • Phaser 3 ইঞ্জিন
         </p>
       </div>
 
@@ -41,7 +41,7 @@ export function FeaturedGameCard({ game, onPlayNow }: FeaturedGameCardProps) {
                 viewBox="0 0 260 185"
                 className="h-44 w-full max-w-[260px] drop-shadow-md"
                 role="img"
-                aria-label="সাত চারা (Seven Stones) মাটির সাতটি চারার স্তূপ"
+                aria-label="সাতচাড়া (Seven Stones) মাটির সাতটি চাড়ার স্তূপ"
               >
                 {/* Warm sunlight halo */}
                 <circle cx="130" cy="86" r="68" fill="#FBBF24" opacity="0.16" />
@@ -75,8 +75,8 @@ export function FeaturedGameCard({ game, onPlayNow }: FeaturedGameCardProps) {
             </div>
 
             <div className="flex items-center justify-between text-xs text-paddy-100/90">
-              <span>ঐতিহ্যবাহী নাম: সাত চারা / পিট্টু</span>
-              <span>৭টি মাটির চারা</span>
+              <span>ঐতিহ্যবাহী নাম: সাতচাড়া / পিট্টু</span>
+              <span>৭টি মাটির চাড়া</span>
             </div>
           </div>
 
@@ -116,7 +116,7 @@ export function FeaturedGameCard({ game, onPlayNow }: FeaturedGameCardProps) {
                     ১
                   </span>
                   <p className="text-xs leading-relaxed text-soil-700 sm:text-sm">
-                    <strong className="text-soil-900">নিশানা ও ছোড়া:</strong> সঠিক কোণ ও শক্তি নিয়ে সাতটি চারা ভাঙার উত্তেজনা।
+                    <strong className="text-soil-900">নিশানা ও ছোড়া:</strong> সঠিক কোণ ও শক্তি নিয়ে সাতটি চাড়া ভাঙার উত্তেজনা।
                   </p>
                 </div>
                 <div className="flex items-start gap-2.5">
@@ -124,7 +124,7 @@ export function FeaturedGameCard({ game, onPlayNow }: FeaturedGameCardProps) {
                     ২
                   </span>
                   <p className="text-xs leading-relaxed text-soil-700 sm:text-sm">
-                    <strong className="text-soil-900">দ্রুত পুনর্গঠন:</strong> প্রতিপক্ষের বল এড়িয়ে সাতটি চারা আবার সাজিয়ে তোলার চ্যালেঞ্জ।
+                    <strong className="text-soil-900">দ্রুত পুনর্গঠন:</strong> প্রতিপক্ষের বল এড়িয়ে সাতটি চাড়া আবার সাজিয়ে তোলার চ্যালেঞ্জ।
                   </p>
                 </div>
               </div>
@@ -143,7 +143,7 @@ export function FeaturedGameCard({ game, onPlayNow }: FeaturedGameCardProps) {
               </button>
 
               <p className="text-center text-xs text-soil-500 sm:text-right">
-                Phase 1-এ Phaser 3 ক্যানভাস প্রিভিউ চালু হবে
+                একক-খেলোয়াড় সাতচাড়া খেলুন • ডেস্কটপ ও মোবাইল
               </p>
             </div>
           </div>

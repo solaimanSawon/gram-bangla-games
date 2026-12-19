@@ -2,7 +2,7 @@
 
 ## Overview
 
-**GramBangla Games** is a responsive browser platform celebrating traditional Bangladeshi village games, starting with **Seven Stones (Sat Chara / সাত চারা)**.
+**GramBangla Games** is a responsive browser platform celebrating traditional Bangladeshi village games, starting with **Seven Stones (Sat Chara / সাতচাড়া)**.
 
 ## Workspace Layout
 
