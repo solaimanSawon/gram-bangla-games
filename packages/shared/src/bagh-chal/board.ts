@@ -1,4 +1,4 @@
-import type { BoardEdge, BoardPoint, JumpTriple } from './types';
+import type { BoardEdge, BoardPoint, JumpTriple } from './types.js';
 
 interface BuiltBaghChalBoard {
   points: readonly BoardPoint[];
@@ -13,13 +13,6 @@ function coordKey(x: number, y: number): string {
   return `${x},${y}`;
 }
 
-/**
- * Generates the traditional 5x5 Bagh-Chal (বাঘ-ছাগল) Alquerque board graph
- * purely from coordinates (x in 0..4, y in 0..4):
- * - 25 points
- * - Horizontal & vertical grid lines
- * - Diagonal lines only through alternate points where (x + y) is even
- */
 function buildBaghChalBoard(): BuiltBaghChalBoard {
   const points: BoardPoint[] = [];
   const pointByCoord = new Map<string, number>();
@@ -53,7 +46,6 @@ function buildBaghChalBoard(): BuiltBaghChalBoard {
     }
   };
 
-  // Horizontal & vertical lines
   for (let y = 0; y < 5; y++) {
     for (let x = 0; x < 4; x++) {
       connect(x, y, x + 1, y);
@@ -65,7 +57,6 @@ function buildBaghChalBoard(): BuiltBaghChalBoard {
     }
   }
 
-  // Diagonal lines through even-parity (x + y) intersections
   for (let y = 0; y < 5; y++) {
     for (let x = 0; x < 5; x++) {
       if ((x + y) % 2 !== 0) continue;
@@ -86,7 +77,6 @@ function buildBaghChalBoard(): BuiltBaghChalBoard {
 
   const adjacency = adjSets.map((set) => Array.from(set).sort((a, b) => a - b));
 
-  // Precompute all straight-line jump triples (from -> over -> to)
   const jumpsFrom: JumpTriple[][] = points.map(() => []);
   for (const fromPt of points) {
     for (const overId of adjacency[fromPt.id]) {

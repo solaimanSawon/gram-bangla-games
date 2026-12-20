@@ -17,9 +17,12 @@ import {
 } from '../../games/bagh-chal';
 import { BaghChalBoard } from './BaghChalBoard';
 import { BaghChalHud } from './BaghChalHud';
+import { BaghChalOnlineView } from './BaghChalOnlineView';
 
 interface BaghChalModalProps {
   isOpen: boolean;
+  initialView?: 'offline' | 'online';
+  initialRoomCode?: string;
   onClose: () => void;
 }
 
@@ -33,7 +36,13 @@ const MODE_OPTIONS: readonly { key: GameMode; labelBn: string; shortBn: string }
   { key: 'pvp', labelBn: '২ জন', shortBn: '২ জন' },
 ];
 
-export function BaghChalModal({ isOpen, onClose }: BaghChalModalProps) {
+export function BaghChalModal({
+  isOpen,
+  initialView = 'offline',
+  initialRoomCode,
+  onClose,
+}: BaghChalModalProps) {
+  const [view, setView] = useState<'offline' | 'online'>(initialView);
   const [mode, setMode] = useState<GameMode>('play_goat');
   const [difficulty, setDifficulty] = useState<AiDifficulty>('medium');
   const [showStartMenu, setShowStartMenu] = useState<boolean>(true);
@@ -56,6 +65,7 @@ export function BaghChalModal({ isOpen, onClose }: BaghChalModalProps) {
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    setView(initialView);
     setShowStartMenu(true);
     setState(createInitialState(generateSessionSeed()));
     setSelectedPoint(null);
@@ -70,9 +80,10 @@ export function BaghChalModal({ isOpen, onClose }: BaghChalModalProps) {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [initialView, isOpen, onClose]);
 
   const isAiTurn =
+    view === 'offline' &&
     !showStartMenu &&
     state.status === 'playing' &&
     ((mode === 'play_goat' && state.turn === 'tiger') ||
@@ -245,13 +256,32 @@ export function BaghChalModal({ isOpen, onClose }: BaghChalModalProps) {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => startNewGame()}
-              className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 transition hover:border-paddy-500 hover:bg-paddy-50 sm:text-sm"
-            >
-              ↻ রিস্টার্ট
-            </button>
+            {view === 'offline' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setView('online')}
+                  className="cursor-pointer rounded-xl border border-paddy-700/30 bg-paddy-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 hover:bg-paddy-100"
+                >
+                  🌐 অনলাইন
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startNewGame()}
+                  className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 transition hover:border-paddy-500 hover:bg-paddy-50 sm:text-sm"
+                >
+                  ↻ রিস্টার্ট
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setView('offline')}
+                className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-soil-700 hover:bg-cream-100"
+              >
+                অফলাইন মোড
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -263,6 +293,13 @@ export function BaghChalModal({ isOpen, onClose }: BaghChalModalProps) {
         </div>
 
         {/* Playable Area */}
+        {view === 'online' ? (
+          <BaghChalOnlineView
+            initialRoomCode={initialRoomCode}
+            onBackToOffline={() => setView('offline')}
+            onBackHome={onClose}
+          />
+        ) : (
         <div className="space-y-3 p-3 sm:p-5">
           <BaghChalHud
             state={state}
@@ -462,6 +499,7 @@ export function BaghChalModal({ isOpen, onClose }: BaghChalModalProps) {
             </button>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

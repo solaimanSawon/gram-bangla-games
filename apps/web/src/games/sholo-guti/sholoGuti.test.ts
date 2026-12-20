@@ -1,18 +1,20 @@
 import assert from 'node:assert/strict';
-import { chooseAiMove } from './ai';
-import { SHOLO_GUTI_BOARD, getPointIdByCoord } from './board';
 import {
   DRAW_NO_CAPTURE_PLIES,
+  SHOLO_GUTI_BOARD,
   applyChainJump,
   applyMove,
   applySingleStep,
+  chooseAiMove,
   countPieces,
   createInitialState,
   endCaptureChain,
   getAllLegalMoves,
   getCaptureChainsFrom,
-} from './rules';
-import type { CellValue, SholoGutiState } from './types';
+  getPointIdByCoord,
+  type CellValue,
+  type SholoGutiState,
+} from '@gram-bangla/shared/sholo-guti';
 
 function pt(x: number, y: number): number {
   const id = getPointIdByCoord(x, y);

@@ -8,8 +8,10 @@ import { Server } from 'socket.io';
 import { createApp, isAllowedOrigin } from './app.js';
 import { env } from './config/env.js';
 import { RoomRegistry } from './rooms/roomRegistry.js';
+import { registerBaghChalSocket } from './socket/registerBaghChalSocket.js';
 import { registerLudoSocket } from './socket/registerLudoSocket.js';
 import { registerPenFightSocket } from './socket/registerPenFightSocket.js';
+import { registerSholoGutiSocket } from './socket/registerSholoGutiSocket.js';
 
 const registry = new RoomRegistry();
 const app = createApp(registry);
@@ -31,7 +33,17 @@ const io = new Server<GramBanglaClientToServerEvents, GramBanglaServerToClientEv
 });
 
 const turnTimeoutOverride = Number(process.env.LUDO_TURN_TIMEOUT_MS);
+const boardTurnTimeoutOverride = Number(process.env.BOARD_TURN_TIMEOUT_MS);
 const reconnectWindowOverride = Number(process.env.LUDO_RECONNECT_WINDOW_MS);
+
+const validBoardTimeout =
+  Number.isFinite(boardTurnTimeoutOverride) && boardTurnTimeoutOverride >= 2000
+    ? boardTurnTimeoutOverride
+    : undefined;
+const validReconnectWindow =
+  Number.isFinite(reconnectWindowOverride) && reconnectWindowOverride >= 2000
+    ? reconnectWindowOverride
+    : undefined;
 
 registerPenFightSocket(io, registry);
 registerLudoSocket(io, registry, {
@@ -39,10 +51,15 @@ registerLudoSocket(io, registry, {
     Number.isFinite(turnTimeoutOverride) && turnTimeoutOverride >= 2000
       ? turnTimeoutOverride
       : undefined,
-  reconnectWindowMs:
-    Number.isFinite(reconnectWindowOverride) && reconnectWindowOverride >= 2000
-      ? reconnectWindowOverride
-      : undefined,
+  reconnectWindowMs: validReconnectWindow,
+});
+registerSholoGutiSocket(io, registry, {
+  turnTimeoutMs: validBoardTimeout,
+  reconnectWindowMs: validReconnectWindow,
+});
+registerBaghChalSocket(io, registry, {
+  turnTimeoutMs: validBoardTimeout,
+  reconnectWindowMs: validReconnectWindow,
 });
 
 function getLocalLanIp(): string | null {

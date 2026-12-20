@@ -20,7 +20,8 @@
     "test:sholo-guti": "npx tsx apps/web/src/games/sholo-guti/sholoGuti.test.ts",
     "test:bagh-chal": "npx tsx apps/web/src/games/bagh-chal/baghChal.test.ts",
     "test:ludo": "npx tsx apps/web/src/games/ludo/ludo.test.ts",
-    "test:ludo-server": "npx tsx apps/server/src/rooms/ludoRoomManager.test.ts"
+    "test:ludo-server": "npx tsx apps/server/src/rooms/ludoRoomManager.test.ts",
+    "test:board-server": "npx tsx apps/server/src/rooms/boardGamesOnline.test.ts"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

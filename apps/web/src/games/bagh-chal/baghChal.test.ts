@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
-import { chooseAiMove } from './ai';
-import { BAGH_CHAL_BOARD, getPointIdByCoord } from './board';
 import {
+  BAGH_CHAL_BOARD,
   DRAW_NO_CAPTURE_PLIES,
   TIGER_WIN_CAPTURES,
   TOTAL_GOATS,
   applyMove,
+  chooseAiMove,
   countOnBoard,
   createInitialState,
   getAllLegalMoves,
   getBlockedTigerPoints,
-} from './rules';
-import type { BaghChalState, CellValue } from './types';
+  getPointIdByCoord,
+  type BaghChalState,
+  type CellValue,
+} from '@gram-bangla/shared/bagh-chal';
 
 function pt(x: number, y: number): number {
   const id = getPointIdByCoord(x, y);

@@ -1,6 +1,7 @@
 export * from './penFightLobby.js';
 export * from './ludo/index.js';
 export * from './ludoOnline.js';
+export * from './boardOnline.js';
 
 export type GameStatus = 'featured' | 'coming_soon';
 

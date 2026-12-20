@@ -1,5 +1,5 @@
 /**
- * Pure deterministic Mulberry32 PRNG for AI tie-breaking and difficulty mistakes.
+ * Pure deterministic Mulberry32 PRNG for Bagh-Chal AI tie-breaking.
  */
 export function normalizeSeed(seed: number): number {
   return (Math.floor(seed) >>> 0) || 0x9e3779b9;

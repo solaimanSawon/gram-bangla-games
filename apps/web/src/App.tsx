@@ -1,4 +1,4 @@
-import { GAMES_CATALOG } from '@gram-bangla/shared';
+import { GAMES_CATALOG, type OnlineGameType } from '@gram-bangla/shared';
 import { useEffect, useState } from 'react';
 import { ComingSoonSection } from './components/ComingSoonSection';
 import { FeaturedGameCard } from './components/FeaturedGameCard';
@@ -8,6 +8,7 @@ import { HeroSection } from './components/HeroSection';
 import { PhaserStageModal } from './components/PhaserStageModal';
 import { BaghChalCard } from './components/bagh-chal/BaghChalCard';
 import { BaghChalModal } from './components/bagh-chal/BaghChalModal';
+import { loadStoredBaghChalSession } from './components/bagh-chal/BaghChalOnlineView';
 import { LudoCard } from './components/ludo/LudoCard';
 import { LudoModal } from './components/ludo/LudoModal';
 import { loadStoredLudoSession } from './components/ludo/LudoOnlineView';
@@ -15,10 +16,11 @@ import { PenFightCard } from './components/pen-fight/PenFightCard';
 import { PenFightModal } from './components/pen-fight/PenFightModal';
 import { SholoGutiCard } from './components/sholo-guti/SholoGutiCard';
 import { SholoGutiModal } from './components/sholo-guti/SholoGutiModal';
+import { loadStoredSholoGutiSession } from './components/sholo-guti/SholoGutiOnlineView';
 
 type ActiveGameModal = 'seven-stones' | 'pen-fight' | 'sholo-guti' | 'bagh-chal' | 'ludo' | null;
 
-function readInitialRoomParams(): { code?: string; game?: 'ludo' | 'pen-fight' } {
+function readInitialRoomParams(): { code?: string; game?: OnlineGameType } {
   if (typeof window === 'undefined') return {};
   const params = new URLSearchParams(window.location.search);
   const raw = params.get('room');
@@ -27,13 +29,24 @@ function readInitialRoomParams(): { code?: string; game?: 'ludo' | 'pen-fight' }
   const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   if (cleaned.length === 0) return {};
 
-  if (gameParam === 'ludo') return { code: cleaned, game: 'ludo' };
-  if (gameParam === 'pen-fight') return { code: cleaned, game: 'pen-fight' };
+  if (
+    gameParam === 'ludo' ||
+    gameParam === 'pen-fight' ||
+    gameParam === 'sholo-guti' ||
+    gameParam === 'bagh-chal'
+  ) {
+    return { code: cleaned, game: gameParam };
+  }
 
   const storedLudo = loadStoredLudoSession();
-  if (storedLudo && storedLudo.code === cleaned) {
-    return { code: cleaned, game: 'ludo' };
-  }
+  if (storedLudo && storedLudo.code === cleaned) return { code: cleaned, game: 'ludo' };
+
+  const storedSg = loadStoredSholoGutiSession();
+  if (storedSg && storedSg.code === cleaned) return { code: cleaned, game: 'sholo-guti' };
+
+  const storedBc = loadStoredBaghChalSession();
+  if (storedBc && storedBc.code === cleaned) return { code: cleaned, game: 'bagh-chal' };
+
   return { code: cleaned };
 }
 
@@ -41,10 +54,8 @@ export function App() {
   const initialParams = readInitialRoomParams();
 
   const [activeModal, setActiveModal] = useState<ActiveGameModal>(() => {
-    if (!initialParams.code) return null;
-    if (initialParams.game === 'ludo') return 'ludo';
-    if (initialParams.game === 'pen-fight') return 'pen-fight';
-    return null;
+    if (!initialParams.code || !initialParams.game) return null;
+    return initialParams.game;
   });
   const [penFightView, setPenFightView] = useState<'offline' | 'online'>(
     initialParams.game === 'pen-fight' ? 'online' : 'offline',
@@ -52,11 +63,17 @@ export function App() {
   const [ludoView, setLudoView] = useState<'offline' | 'online'>(
     initialParams.game === 'ludo' ? 'online' : 'offline',
   );
+  const [sholoGutiView, setSholoGutiView] = useState<'offline' | 'online'>(
+    initialParams.game === 'sholo-guti' ? 'online' : 'offline',
+  );
+  const [baghChalView, setBaghChalView] = useState<'offline' | 'online'>(
+    initialParams.game === 'bagh-chal' ? 'online' : 'offline',
+  );
   const [prefilledRoomCode, setPrefilledRoomCode] = useState<string | undefined>(
     initialParams.code,
   );
 
-  // Resolve plain ?room=CODE links against the server room registry so both Pen Fight & Ludo share links work!
+  // Resolve plain ?room=CODE links against /api/rooms/:code for all 4 online games
   useEffect(() => {
     if (!initialParams.code || initialParams.game) return;
     let cancelled = false;
@@ -64,15 +81,25 @@ export function App() {
       try {
         const res = await fetch(`/api/rooms/${encodeURIComponent(initialParams.code!)}`);
         if (!cancelled && res.ok) {
-          const data = (await res.json()) as { found?: boolean; gameType?: string };
+          const data = (await res.json()) as { found?: boolean; gameType?: OnlineGameType };
           if (data.gameType === 'ludo') {
             setLudoView('online');
             setActiveModal('ludo');
             return;
           }
+          if (data.gameType === 'sholo-guti') {
+            setSholoGutiView('online');
+            setActiveModal('sholo-guti');
+            return;
+          }
+          if (data.gameType === 'bagh-chal') {
+            setBaghChalView('online');
+            setActiveModal('bagh-chal');
+            return;
+          }
         }
       } catch {
-        // Fall back to pen-fight if API lookup unavailable
+        // Fallback below
       }
       if (!cancelled) {
         setPenFightView('online');
@@ -98,18 +125,26 @@ export function App() {
 
   const openPenFight = (view: 'offline' | 'online') => {
     setPenFightView(view);
-    if (view === 'offline') {
-      setPrefilledRoomCode(undefined);
-    }
+    if (view === 'offline') setPrefilledRoomCode(undefined);
     setActiveModal('pen-fight');
   };
 
   const openLudo = (view: 'offline' | 'online') => {
     setLudoView(view);
-    if (view === 'offline') {
-      setPrefilledRoomCode(undefined);
-    }
+    if (view === 'offline') setPrefilledRoomCode(undefined);
     setActiveModal('ludo');
+  };
+
+  const openSholoGuti = (view: 'offline' | 'online') => {
+    setSholoGutiView(view);
+    if (view === 'offline') setPrefilledRoomCode(undefined);
+    setActiveModal('sholo-guti');
+  };
+
+  const openBaghChal = (view: 'offline' | 'online') => {
+    setBaghChalView(view);
+    if (view === 'offline') setPrefilledRoomCode(undefined);
+    setActiveModal('bagh-chal');
   };
 
   return (
@@ -149,11 +184,13 @@ export function App() {
             />
             <SholoGutiCard
               game={sholoGutiGame}
-              onPlayNow={() => setActiveModal('sholo-guti')}
+              onPlayNow={() => openSholoGuti('offline')}
+              onPlayOnline={() => openSholoGuti('online')}
             />
             <BaghChalCard
               game={baghChalGame}
-              onPlayNow={() => setActiveModal('bagh-chal')}
+              onPlayNow={() => openBaghChal('offline')}
+              onPlayOnline={() => openBaghChal('online')}
             />
             <LudoCard
               game={ludoGame}
@@ -182,11 +219,15 @@ export function App() {
 
       <SholoGutiModal
         isOpen={activeModal === 'sholo-guti'}
+        initialView={sholoGutiView}
+        initialRoomCode={prefilledRoomCode}
         onClose={() => setActiveModal(null)}
       />
 
       <BaghChalModal
         isOpen={activeModal === 'bagh-chal'}
+        initialView={baghChalView}
+        initialRoomCode={prefilledRoomCode}
         onClose={() => setActiveModal(null)}
       />
 

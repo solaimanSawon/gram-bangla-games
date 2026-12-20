@@ -3,9 +3,10 @@ import type { GameSummary } from '@gram-bangla/shared';
 interface BaghChalCardProps {
   game: GameSummary;
   onPlayNow: () => void;
+  onPlayOnline: () => void;
 }
 
-export function BaghChalCard({ game, onPlayNow }: BaghChalCardProps) {
+export function BaghChalCard({ game, onPlayNow, onPlayOnline }: BaghChalCardProps) {
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-cream-200 bg-white shadow-lg shadow-soil-900/5">
       {/* Illustrated Village Bagh-Chal 5x5 Board */}
@@ -151,17 +152,27 @@ export function BaghChalCard({ game, onPlayNow }: BaghChalCardProps) {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2.5 border-t border-cream-200/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            type="button"
-            onClick={onPlayNow}
-            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-paddy-800 to-terracotta-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-soil-900/20 transition hover:from-paddy-900 hover:to-terracotta-700 active:scale-[0.99] sm:text-base"
-          >
-            <span>▶ এখনই খেলুন</span>
-          </button>
+        <div className="mt-5 flex flex-col gap-2 border-t border-cream-200/70 pt-4">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={onPlayNow}
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-paddy-800 to-terracotta-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-soil-900/20 transition hover:from-paddy-900 hover:to-terracotta-700 active:scale-[0.99]"
+            >
+              <span>▶ এখনই খেলুন</span>
+            </button>
+            <button
+              type="button"
+              data-testid="bc-card-online-btn"
+              onClick={onPlayOnline}
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border-2 border-paddy-700 bg-paddy-50 px-4 py-3 text-sm font-extrabold text-paddy-900 transition hover:bg-paddy-100 active:scale-[0.99]"
+            >
+              <span>🌐 অনলাইনে খেলুন</span>
+            </button>
+          </div>
 
-          <p className="text-center text-xs text-soil-500 sm:text-right">
-            ছাগল / বাঘ বনাম এআই • ২ জন
+          <p className="text-center text-xs text-soil-500">
+            ছাগল / বাঘ বনাম এআই • ২ জন • অনলাইন ২ জন
           </p>
         </div>
       </div>

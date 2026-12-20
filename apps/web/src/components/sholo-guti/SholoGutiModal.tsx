@@ -17,9 +17,12 @@ import {
 } from '../../games/sholo-guti';
 import { SholoGutiBoard } from './SholoGutiBoard';
 import { SholoGutiHud } from './SholoGutiHud';
+import { SholoGutiOnlineView } from './SholoGutiOnlineView';
 
 interface SholoGutiModalProps {
   isOpen: boolean;
+  initialView?: 'offline' | 'online';
+  initialRoomCode?: string;
   onClose: () => void;
 }
 
@@ -27,7 +30,13 @@ function generateSessionSeed(): number {
   return ((Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0) || 1;
 }
 
-export function SholoGutiModal({ isOpen, onClose }: SholoGutiModalProps) {
+export function SholoGutiModal({
+  isOpen,
+  initialView = 'offline',
+  initialRoomCode,
+  onClose,
+}: SholoGutiModalProps) {
+  const [view, setView] = useState<'offline' | 'online'>(initialView);
   const [mode, setMode] = useState<GameMode>('ai');
   const [difficulty, setDifficulty] = useState<AiDifficulty>('medium');
   const [showStartMenu, setShowStartMenu] = useState<boolean>(true);
@@ -50,6 +59,7 @@ export function SholoGutiModal({ isOpen, onClose }: SholoGutiModalProps) {
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    setView(initialView);
     setShowStartMenu(true);
     setState(createInitialState(generateSessionSeed()));
     setSelectedPoint(null);
@@ -64,11 +74,11 @@ export function SholoGutiModal({ isOpen, onClose }: SholoGutiModalProps) {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [initialView, isOpen, onClose]);
 
   // Trigger AI turn smoothly when mode === 'ai' and turn === 'top'
   useEffect(() => {
-    if (!isOpen || showStartMenu || mode !== 'ai') return;
+    if (!isOpen || view !== 'offline' || showStartMenu || mode !== 'ai') return;
     if (state.status !== 'playing' || state.turn !== 'top' || state.activeChain !== null) return;
 
     setAiThinking(true);
@@ -204,13 +214,32 @@ export function SholoGutiModal({ isOpen, onClose }: SholoGutiModalProps) {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => startNewGame()}
-              className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 transition hover:border-paddy-500 hover:bg-paddy-50 sm:text-sm"
-            >
-              ↻ রিস্টার্ট
-            </button>
+            {view === 'offline' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setView('online')}
+                  className="cursor-pointer rounded-xl border border-paddy-700/30 bg-paddy-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 hover:bg-paddy-100"
+                >
+                  🌐 অনলাইন
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startNewGame()}
+                  className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 transition hover:border-paddy-500 hover:bg-paddy-50 sm:text-sm"
+                >
+                  ↻ রিস্টার্ট
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setView('offline')}
+                className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-soil-700 hover:bg-cream-100"
+              >
+                অফলাইন মোড
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -222,6 +251,13 @@ export function SholoGutiModal({ isOpen, onClose }: SholoGutiModalProps) {
         </div>
 
         {/* Main Content */}
+        {view === 'online' ? (
+          <SholoGutiOnlineView
+            initialRoomCode={initialRoomCode}
+            onBackToOffline={() => setView('offline')}
+            onBackHome={onClose}
+          />
+        ) : (
         <div className="relative space-y-3 p-3 sm:p-5">
           <SholoGutiHud
             state={state}
@@ -431,6 +467,7 @@ export function SholoGutiModal({ isOpen, onClose }: SholoGutiModalProps) {
             </button>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

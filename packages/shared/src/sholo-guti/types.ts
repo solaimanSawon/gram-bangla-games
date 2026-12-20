@@ -43,7 +43,7 @@ export type SholoGutiMove = StepMove | CaptureMove;
 
 export type GameStatus = 'playing' | 'won' | 'draw';
 
-export type WinReason = 'all_captured' | 'blockade' | null;
+export type WinReason = 'all_captured' | 'blockade' | 'resignation' | null;
 
 export interface ActiveCaptureChain {
   pieceAt: number;

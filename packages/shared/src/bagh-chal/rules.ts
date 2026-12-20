@@ -1,5 +1,5 @@
-import { BAGH_CHAL_BOARD } from './board';
-import { normalizeSeed } from './rng';
+import { BAGH_CHAL_BOARD } from './board.js';
+import { normalizeSeed } from './rng.js';
 import type {
   BaghChalMove,
   BaghChalPhase,
@@ -9,7 +9,7 @@ import type {
   PlaceGoatMove,
   Side,
   StepMove,
-} from './types';
+} from './types.js';
 
 export const TOTAL_TIGERS = 4;
 export const TOTAL_GOATS = 20;
@@ -53,7 +53,7 @@ export function createInitialState(seed = 20260420): BaghChalState {
 
   return {
     board,
-    turn: 'goat', // Goats move first
+    turn: 'goat',
     phase: 'placement',
     goatsPlaced: 0,
     goatsCaptured: 0,
@@ -101,7 +101,10 @@ export function getStepMovesFrom(
   return moves;
 }
 
-export function getTigerMovesFrom(board: readonly CellValue[], from: number): (StepMove | CaptureMove)[] {
+export function getTigerMovesFrom(
+  board: readonly CellValue[],
+  from: number,
+): (StepMove | CaptureMove)[] {
   return [...getTigerCapturesFrom(board, from), ...getStepMovesFrom(board, 'tiger', from)];
 }
 
@@ -162,7 +165,6 @@ export function getAllLegalMoves(state: BaghChalState): BaghChalMove[] {
     return moves;
   }
 
-  // Tiger turn (captures first, then steps — single capture only, no chains)
   const moves: (CaptureMove | StepMove)[] = [];
   for (let id = 0; id < state.board.length; id++) {
     if (state.board[id] === 'tiger') {
@@ -173,10 +175,6 @@ export function getAllLegalMoves(state: BaghChalState): BaghChalMove[] {
   return moves;
 }
 
-/**
- * Validates and applies a single serializable Bagh-Chal move immutably.
- * Throws on any illegal move (wrong turn, wrong phase, occupied target, invalid jump, etc.).
- */
 export function applyMove(state: BaghChalState, move: BaghChalMove): BaghChalState {
   if (state.status !== 'playing') {
     throw new Error('Cannot move after game has ended');
@@ -244,7 +242,6 @@ export function applyMove(state: BaghChalState, move: BaghChalMove): BaghChalSta
   const nextTurn = getOpponent(state.turn);
   const nextMoveCount = state.moveCount + 1;
 
-  // 50-ply no-capture counter counts ONLY after placement phase ends (movement phase)
   let nextPliesNoCapture = 0;
   if (state.phase === 'movement') {
     nextPliesNoCapture = capturedThisTurn ? 0 : state.pliesWithoutCapture + 1;
@@ -256,7 +253,6 @@ export function applyMove(state: BaghChalState, move: BaghChalMove): BaghChalSta
     [posKey]: (state.positionCounts[posKey] ?? 0) + 1,
   };
 
-  // 1. Tigers win by capturing 5 goats
   if (nextGoatsCaptured >= TIGER_WIN_CAPTURES) {
     return {
       ...state,
@@ -276,7 +272,6 @@ export function applyMove(state: BaghChalState, move: BaghChalMove): BaghChalSta
     };
   }
 
-  // 2. Goats win if all 4 tigers have no legal step or capture
   if (areAllTigersBlocked(nextBoard)) {
     return {
       ...state,
@@ -296,7 +291,6 @@ export function applyMove(state: BaghChalState, move: BaghChalMove): BaghChalSta
     };
   }
 
-  // 3. If it's goat's turn in movement phase and goats have no legal moves -> tigers win
   if (nextTurn === 'goat' && nextPhase === 'movement') {
     let goatHasMove = false;
     for (let id = 0; id < nextBoard.length; id++) {
@@ -328,7 +322,6 @@ export function applyMove(state: BaghChalState, move: BaghChalMove): BaghChalSta
     }
   }
 
-  // 4. Draw: 50 plies without capture after placement ends
   if (nextPliesNoCapture >= DRAW_NO_CAPTURE_PLIES) {
     return {
       ...state,
@@ -348,7 +341,6 @@ export function applyMove(state: BaghChalState, move: BaghChalMove): BaghChalSta
     };
   }
 
-  // 5. Draw: threefold position repetition
   if (nextPositionCounts[posKey] >= THREEFOLD_REPETITION_COUNT) {
     return {
       ...state,

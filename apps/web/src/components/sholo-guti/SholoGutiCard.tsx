@@ -3,9 +3,10 @@ import type { GameSummary } from '@gram-bangla/shared';
 interface SholoGutiCardProps {
   game: GameSummary;
   onPlayNow: () => void;
+  onPlayOnline: () => void;
 }
 
-export function SholoGutiCard({ game, onPlayNow }: SholoGutiCardProps) {
+export function SholoGutiCard({ game, onPlayNow, onPlayOnline }: SholoGutiCardProps) {
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-cream-200 bg-white shadow-lg shadow-soil-900/5">
       {/* Illustrated Village Courtyard Sholo Guti Board */}
@@ -169,17 +170,27 @@ export function SholoGutiCard({ game, onPlayNow }: SholoGutiCardProps) {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2.5 border-t border-cream-200/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            type="button"
-            onClick={onPlayNow}
-            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-terracotta-600 to-paddy-800 px-6 py-3 text-sm font-bold text-white shadow-md shadow-soil-900/20 transition hover:from-terracotta-700 hover:to-paddy-900 active:scale-[0.99] sm:text-base"
-          >
-            <span>▶ এখনই খেলুন</span>
-          </button>
+        <div className="mt-5 flex flex-col gap-2 border-t border-cream-200/70 pt-4">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={onPlayNow}
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-terracotta-600 to-paddy-800 px-5 py-3 text-sm font-bold text-white shadow-md shadow-soil-900/20 transition hover:from-terracotta-700 hover:to-paddy-900 active:scale-[0.99]"
+            >
+              <span>▶ এখনই খেলুন</span>
+            </button>
+            <button
+              type="button"
+              data-testid="sg-card-online-btn"
+              onClick={onPlayOnline}
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border-2 border-paddy-700 bg-paddy-50 px-4 py-3 text-sm font-extrabold text-paddy-900 transition hover:bg-paddy-100 active:scale-[0.99]"
+            >
+              <span>🌐 অনলাইনে খেলুন</span>
+            </button>
+          </div>
 
-          <p className="text-center text-xs text-soil-500 sm:text-right">
-            এআই বনাম • ২ জন (একই ডিভাইস)
+          <p className="text-center text-xs text-soil-500">
+            এআই বনাম • ২ জন (একই ডিভাইস) • অনলাইন ২ জন
           </p>
         </div>
       </div>

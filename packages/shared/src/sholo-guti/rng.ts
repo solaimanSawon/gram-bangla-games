@@ -1,5 +1,5 @@
 /**
- * Pure deterministic Mulberry32 PRNG for AI tie-breaking and difficulty variance.
+ * Pure deterministic Mulberry32 PRNG for Sholo Guti AI tie-breaking.
  */
 export function normalizeSeed(seed: number): number {
   return (Math.floor(seed) >>> 0) || 0x9e3779b9;

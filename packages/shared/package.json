@@ -9,6 +9,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./sholo-guti": {
+      "types": "./dist/sholo-guti/index.d.ts",
+      "import": "./dist/sholo-guti/index.js"
+    },
+    "./bagh-chal": {
+      "types": "./dist/bagh-chal/index.d.ts",
+      "import": "./dist/bagh-chal/index.js"
     }
   },
   "scripts": {

@@ -1,7 +1,7 @@
-import { SHOLO_GUTI_BOARD } from './board';
-import { nextSeededRandom } from './rng';
-import { applyMove, countPieces, getAllLegalMoves, getOpponent } from './rules';
-import type { AiDifficulty, Player, SholoGutiMove, SholoGutiState } from './types';
+import { SHOLO_GUTI_BOARD } from './board.js';
+import { nextSeededRandom } from './rng.js';
+import { applyMove, countPieces, getAllLegalMoves, getOpponent } from './rules.js';
+import type { AiDifficulty, Player, SholoGutiMove, SholoGutiState } from './types.js';
 
 export interface SholoGutiAiPreset {
   labelBn: string;
@@ -17,7 +17,6 @@ export const SHOLO_GUTI_AI_CONFIG: Record<AiDifficulty, SholoGutiAiPreset> = {
 
 const WIN_SCORE = 100_000;
 
-// Precomputed positional weights (favor center grid control & active intersections)
 const POSITIONAL_WEIGHTS: readonly number[] = SHOLO_GUTI_BOARD.points.map((pt) => {
   const degreeBonus = SHOLO_GUTI_BOARD.adjacency[pt.id].length * 1.4;
   if (pt.region !== 'grid') return degreeBonus * 0.5;
@@ -39,14 +38,12 @@ function evaluateState(state: SholoGutiState, perspective: Player, depthRemainin
 
   let score = (myPieces - enemyPieces) * 120;
 
-  // Positional control & immediate tactical mobility
   for (let id = 0; id < state.board.length; id++) {
     const cell = state.board[id];
     if (cell === null) continue;
     const sign = cell === perspective ? 1 : -1;
     score += sign * POSITIONAL_WEIGHTS[id];
 
-    // Count free adjacent steps for mobility
     let openNeighbors = 0;
     for (const nb of SHOLO_GUTI_BOARD.adjacency[id]) {
       if (state.board[nb] === null) openNeighbors += 1;
@@ -57,10 +54,6 @@ function evaluateState(state: SholoGutiState, perspective: Player, depthRemainin
   return score;
 }
 
-/**
- * Order moves for strong alpha-beta pruning cutoffs:
- * multi-captures first, then single captures, then central steps.
- */
 function orderMoves(moves: SholoGutiMove[]): SholoGutiMove[] {
   return moves.slice().sort((a, b) => {
     const scoreA =
@@ -115,10 +108,6 @@ function alphaBeta(
   return best;
 }
 
-/**
- * Selects a legal Sholo Guti move (including multi-jump capture chains as single moves)
- * using Minimax with Alpha-Beta pruning and a pure seeded RNG for tie-breaking / mistakes.
- */
 export function chooseAiMove(
   state: SholoGutiState,
   difficulty: AiDifficulty,
@@ -151,14 +140,12 @@ export function chooseAiMove(
 
   scored.sort((a, b) => b.score - a.score);
 
-  // Controlled mistake rate for easy / medium difficulties (seeded)
   if (preset.mistakeRate > 0 && scored.length > 1 && draw() < preset.mistakeRate) {
     const poolSize = Math.min(scored.length, difficulty === 'easy' ? 6 : 3);
     const pickIndex = Math.floor(draw() * poolSize);
     return { move: scored[pickIndex].move, nextRngState: rngState };
   }
 
-  // Tie-break among equally best moves using seeded RNG
   const bestScore = scored[0].score;
   const bestMoves = scored.filter((item) => Math.abs(item.score - bestScore) < 1e-6);
   const chosenIndex = Math.floor(draw() * bestMoves.length);

@@ -1,5 +1,5 @@
-import { SHOLO_GUTI_BOARD } from './board';
-import { normalizeSeed } from './rng';
+import { SHOLO_GUTI_BOARD } from './board.js';
+import { normalizeSeed } from './rng.js';
 import type {
   CaptureMove,
   CellValue,
@@ -8,7 +8,7 @@ import type {
   SholoGutiMove,
   SholoGutiState,
   StepMove,
-} from './types';
+} from './types.js';
 
 export const TOTAL_PIECES_PER_PLAYER = 16;
 export const DRAW_NO_CAPTURE_PLIES = 80;
@@ -37,7 +37,7 @@ export function createInitialState(seed = 20260420): SholoGutiState {
 
   return {
     board,
-    turn: 'bottom', // Bottom player always moves first
+    turn: 'bottom',
     status: 'playing',
     winner: null,
     winReason: null,
@@ -85,11 +85,6 @@ export function getStepMovesForPiece(
   return moves;
 }
 
-/**
- * Generates all legal capture chains starting from `from`.
- * Because players may stop a chain after any jump, every intermediate prefix
- * is included as a distinct legal CaptureMove.
- */
 export function getCaptureChainsFrom(
   board: readonly CellValue[],
   player: Player,
@@ -104,7 +99,6 @@ export function getCaptureChainsFrom(
     for (const triple of SHOLO_GUTI_BOARD.jumpsFrom[current]) {
       if (working[triple.over] !== enemy || working[triple.to] !== null) continue;
 
-      // Apply jump on scratch board
       working[current] = null;
       working[triple.over] = null;
       working[triple.to] = player;
@@ -119,10 +113,8 @@ export function getCaptureChainsFrom(
         captured: nextCaptured,
       });
 
-      // Explore continuations (may change direction freely)
       dfs(triple.to, nextPath, nextCaptured);
 
-      // Undo jump on scratch board
       working[triple.to] = null;
       working[triple.over] = enemy;
       working[current] = player;
@@ -147,14 +139,9 @@ export function hasAnyLegalMove(board: readonly CellValue[], player: Player): bo
   return false;
 }
 
-/**
- * Returns all legal full-turn moves for the current player.
- * Captures are optional (never forced); a turn is either one step OR a capture chain.
- */
 export function getAllLegalMoves(state: SholoGutiState): SholoGutiMove[] {
   if (state.status !== 'playing') return [];
 
-  // If mid-chain interactively, only continuation captures from the active piece exist
   if (state.activeChain) {
     return getCaptureChainsFrom(state.board, state.turn, state.activeChain.pieceAt);
   }
@@ -183,7 +170,6 @@ function finalizeTurn(
   const nextPliesNoCapture = capturedCount > 0 ? 0 : prevState.pliesWithoutCapture + 1;
   const nextMoveCount = prevState.moveCount + 1;
 
-  // 1. Win by capturing all 16 enemy pieces
   if (countPieces(board, opponent) === 0) {
     return {
       ...prevState,
@@ -200,7 +186,6 @@ function finalizeTurn(
     };
   }
 
-  // 2. Win by blockade (opponent has no legal moves)
   if (!hasAnyLegalMove(board, opponent)) {
     return {
       ...prevState,
@@ -217,7 +202,6 @@ function finalizeTurn(
     };
   }
 
-  // 3. Draw by 80 plies without capture
   if (nextPliesNoCapture >= DRAW_NO_CAPTURE_PLIES) {
     return {
       ...prevState,
@@ -249,10 +233,6 @@ function finalizeTurn(
   };
 }
 
-/**
- * Applies a complete serializable move (StepMove or CaptureMove chain) atomically.
- * Used by AI, tests, and future online play.
- */
 export function applyMove(state: SholoGutiState, move: SholoGutiMove): SholoGutiState {
   if (state.status !== 'playing' || state.activeChain !== null || move.player !== state.turn) {
     throw new Error('Invalid move for current Sholo Guti state');
@@ -274,7 +254,6 @@ export function applyMove(state: SholoGutiState, move: SholoGutiMove): SholoGuti
     return finalizeTurn(nextBoard, move.player, 0, move, state);
   }
 
-  // Capture chain validation & execution
   if (move.path.length < 2 || move.captured.length !== move.path.length - 1) {
     throw new Error('Malformed capture chain move');
   }
@@ -305,9 +284,6 @@ export function applyMove(state: SholoGutiState, move: SholoGutiMove): SholoGuti
   return finalizeTurn(nextBoard, move.player, move.captured.length, move, state);
 }
 
-/**
- * Interactive helper: performs a single adjacent step move for the active player.
- */
 export function applySingleStep(state: SholoGutiState, from: number, to: number): SholoGutiState {
   if (state.activeChain !== null) {
     throw new Error('Cannot step while inside a capture chain');
@@ -315,10 +291,6 @@ export function applySingleStep(state: SholoGutiState, from: number, to: number)
   return applyMove(state, { kind: 'step', player: state.turn, from, to });
 }
 
-/**
- * Interactive helper: performs ONE capture jump and either keeps the chain open
- * (if continuation captures exist and enemy still has pieces) or finalizes the turn.
- */
 export function applyChainJump(state: SholoGutiState, from: number, to: number): SholoGutiState {
   if (state.status !== 'playing') {
     throw new Error('Game is already finished');
@@ -363,9 +335,6 @@ export function applyChainJump(state: SholoGutiState, from: number, to: number):
     };
   }
 
-  // Finalize full chain immediately when no more jumps exist (or all enemy pieces captured)
-  // Note: prevState.capturedBy already includes earlier chain jumps if activeChain existed,
-  // so pass delta = 1 for this final jump!
   const finalMove: CaptureMove = {
     kind: 'capture',
     player: state.turn,
@@ -375,9 +344,6 @@ export function applyChainJump(state: SholoGutiState, from: number, to: number):
   return finalizeTurn(nextBoard, state.turn, 1, finalMove, state);
 }
 
-/**
- * Interactive helper: ends an active capture chain early when the player clicks "চাল শেষ".
- */
 export function endCaptureChain(state: SholoGutiState): SholoGutiState {
   if (state.status !== 'playing' || !state.activeChain) {
     return state;
@@ -390,8 +356,6 @@ export function endCaptureChain(state: SholoGutiState): SholoGutiState {
     captured: [...state.activeChain.captured],
   };
 
-  // All captured pieces in activeChain were already tallied in capturedBy during applyChainJump;
-  // finalizeTurn with capturedCount = 0 would increment pliesWithoutCapture, so handle explicitly:
   const mover = state.turn;
   const opponent = getOpponent(mover);
   const nextMoveCount = state.moveCount + 1;

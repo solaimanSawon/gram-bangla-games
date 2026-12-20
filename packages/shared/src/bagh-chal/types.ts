@@ -47,7 +47,7 @@ export type BaghChalMove = PlaceGoatMove | StepMove | CaptureMove;
 
 export type GameStatus = 'playing' | 'won' | 'draw';
 
-export type WinReason = 'five_captured' | 'tigers_blocked' | 'goats_blocked' | null;
+export type WinReason = 'five_captured' | 'tigers_blocked' | 'goats_blocked' | 'resignation' | null;
 
 export type DrawReason = 'fifty_moves' | 'threefold_repetition' | null;
 
