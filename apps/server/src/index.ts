@@ -15,7 +15,17 @@ const allowedOrigins = env.clientOrigin.split(',').map((origin) => origin.trim()
 
 const io = new Server<PenFightClientToServerEvents, PenFightServerToClientEvents>(httpServer, {
   cors: {
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        (env.nodeEnv === 'development' && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin))
+      ) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error('CORS origin not allowed'));
+    },
     methods: ['GET', 'POST'],
   },
 });
