@@ -7,29 +7,31 @@ import {
   getGlobalTrackIndex,
   getStepProgressPath,
   isSafeTrackIndex,
-} from './board';
-import { normalizeSeed, rollSeededDie } from './rng';
+} from './board.js';
+import { nextSeededRandom, normalizeSeed, rollSeededDie } from './rng.js';
 import type {
   CapturedTokenInfo,
   LudoColor,
   LudoConfig,
   LudoMoveRecord,
+  LudoOnlineSeatInput,
   LudoPlayer,
   LudoRanking,
   LudoSetupMode,
   LudoState,
   LudoToken,
-} from './types';
+} from './types.js';
 
 export const TOKENS_PER_PLAYER = 4;
 export const MAX_CONSECUTIVE_SIXES = 3;
+
+const AI_NUM_BN = ['০', '১', '২', '৩', '৪'] as const;
 
 function selectPlayerColors(mode: LudoSetupMode, humanColor: LudoColor): LudoColor[] {
   const startIdx = CLOCKWISE_COLORS.indexOf(humanColor);
   const rotated = [0, 1, 2, 3].map((offset) => CLOCKWISE_COLORS[(startIdx + offset) % 4]);
 
   if (mode === 'ai_1' || mode === 'pvp_2') {
-    // 2 players sit diagonally opposite for authentic balanced Ludo play
     return [rotated[0], rotated[2]];
   }
   if (mode === 'ai_2') {
@@ -51,7 +53,7 @@ export function getPlayerTotalProgress(player: LudoPlayer): number {
   let total = 0;
   for (const token of player.tokens) {
     if (token.progress >= 0) {
-      total += token.progress + 1; // +1 so leaving base (0) counts ahead of base (-1)
+      total += token.progress + 1;
     }
   }
   return total;
@@ -80,8 +82,6 @@ export function computeRankings(players: readonly LudoPlayer[]): LudoRanking[] {
     ...entry,
   }));
 }
-
-const AI_NUM_BN = ['০', '১', '২', '৩', '৪'] as const;
 
 export function createLudoState(config: LudoConfig): LudoState {
   const colors = selectPlayerColors(config.mode, config.humanColor);
@@ -125,6 +125,42 @@ export function createLudoState(config: LudoConfig): LudoState {
   };
 }
 
+/**
+ * Initializes an online authoritative LudoState directly from ordered room seats (2-4 players).
+ */
+export function createOnlineLudoState(
+  seats: readonly LudoOnlineSeatInput[],
+  seed: number,
+): LudoState {
+  if (seats.length < 2 || seats.length > 4) {
+    throw new Error('Online Ludo requires 2 to 4 seats');
+  }
+
+  const players: LudoPlayer[] = seats.map((seat) => ({
+    color: seat.color,
+    nameBn: seat.nameBn,
+    isAi: seat.isAi,
+    tokens: makeFreshTokens(),
+    captures: 0,
+    finishedCount: 0,
+  }));
+
+  return {
+    players,
+    turnIndex: 0,
+    turnPhase: 'awaiting_roll',
+    currentDice: null,
+    consecutiveSixes: 0,
+    status: 'playing',
+    winnerIndex: null,
+    rankings: computeRankings(players),
+    moveCount: 0,
+    lastRoll: null,
+    lastMove: null,
+    rngState: normalizeSeed(seed),
+  };
+}
+
 export function canTokenMoveWithDice(token: LudoToken, dice: number): boolean {
   if (dice < 1 || dice > 6) return false;
   if (token.progress === -1) {
@@ -154,9 +190,20 @@ export function getLegalTokenIds(state: LudoState): number[] {
 }
 
 /**
- * Rolls the seeded die (or applies an explicit test roll value if provided).
- * Handles three consecutive 6s cancellation and automatic turn pass when no token can move.
+ * Picks a random legal token using the deterministic seeded RNG (for server turn-timeout auto-move).
  */
+export function pickSeededRandomLegalToken(
+  state: LudoState,
+): { tokenId: number | null; nextRngState: number } {
+  const legal = getLegalTokenIds(state);
+  if (legal.length === 0) {
+    return { tokenId: null, nextRngState: state.rngState };
+  }
+  const { value, nextState } = nextSeededRandom(state.rngState);
+  const idx = Math.floor(value * legal.length);
+  return { tokenId: legal[idx], nextRngState: nextState };
+}
+
 export function rollDice(state: LudoState, forcedValue?: number): LudoState {
   if (state.status !== 'playing' || state.turnPhase !== 'awaiting_roll') {
     throw new Error('Cannot roll dice in current Ludo state');
@@ -178,7 +225,6 @@ export function rollDice(state: LudoState, forcedValue?: number): LudoState {
   const activePlayer = state.players[state.turnIndex];
   const nextPlayerIndex = (state.turnIndex + 1) % state.players.length;
 
-  // Rule: Three consecutive 6s cancel the turn (no move on the third 6)
   if (value === 6 && state.consecutiveSixes >= MAX_CONSECUTIVE_SIXES - 1) {
     return {
       ...state,
@@ -198,7 +244,6 @@ export function rollDice(state: LudoState, forcedValue?: number): LudoState {
 
   const legalIds = getLegalTokenIdsForPlayer(activePlayer, value);
 
-  // Rule: If no token can move, turn passes automatically after showing the roll
   if (legalIds.length === 0) {
     return {
       ...state,
@@ -231,10 +276,6 @@ export function rollDice(state: LudoState, forcedValue?: number): LudoState {
   };
 }
 
-/**
- * Moves the selected legal token for the active player, resolves captures & safe squares,
- * awards extra turn (on 6, capture, or reaching home), and checks match victory.
- */
 export function applyTokenMove(state: LudoState, tokenId: number): LudoState {
   if (state.status !== 'playing' || state.turnPhase !== 'awaiting_move' || state.currentDice === null) {
     throw new Error('No active dice roll to apply a token move');
@@ -254,7 +295,6 @@ export function applyTokenMove(state: LudoState, tokenId: number): LudoState {
   const pathSteps = getStepProgressPath(fromProgress, toProgress);
   const reachedHome = toProgress === HOME_PROGRESS;
 
-  // Clone players immutably
   const nextPlayers: LudoPlayer[] = state.players.map((p) => ({
     ...p,
     tokens: p.tokens.map((t) => ({ ...t })) as [LudoToken, LudoToken, LudoToken, LudoToken],
@@ -265,7 +305,6 @@ export function applyTokenMove(state: LudoState, tokenId: number): LudoState {
     nextPlayers[playerIdx].finishedCount += 1;
   }
 
-  // Capture check on non-safe main-track squares
   const captured: CapturedTokenInfo[] = [];
   const targetTrackIndex = getGlobalTrackIndex(activePlayer.color, toProgress);
   if (targetTrackIndex !== null && !isSafeTrackIndex(targetTrackIndex)) {
@@ -328,11 +367,6 @@ export function applyTokenMove(state: LudoState, tokenId: number): LudoState {
   };
 }
 
-/**
- * Returns keys (`"${playerIndex}:${tokenId}"`) for all main-track tokens that are
- * currently vulnerable (not on a safe square and an opponent token is 1..6 squares behind
- * on the main track without turning into its home column first).
- */
 export function getDangerTokenKeys(state: LudoState): Set<string> {
   const danger = new Set<string>();
   if (state.status !== 'playing') return danger;

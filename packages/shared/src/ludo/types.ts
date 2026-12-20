@@ -83,6 +83,12 @@ export interface LudoConfig {
   seed: number;
 }
 
+export interface LudoOnlineSeatInput {
+  color: LudoColor;
+  nameBn: string;
+  isAi: boolean;
+}
+
 export interface LudoState {
   players: LudoPlayer[];
   turnIndex: number;

@@ -1,22 +1,26 @@
 import type {
-  PenFightClientToServerEvents,
-  PenFightServerToClientEvents,
+  GramBanglaClientToServerEvents,
+  GramBanglaServerToClientEvents,
 } from '@gram-bangla/shared';
 import type { Server, Socket } from 'socket.io';
 import { PenFightRoomManager } from '../rooms/penFightRoomManager.js';
+import { RoomRegistry } from '../rooms/roomRegistry.js';
 
 export type PenFightIOServer = Server<
-  PenFightClientToServerEvents,
-  PenFightServerToClientEvents
+  GramBanglaClientToServerEvents,
+  GramBanglaServerToClientEvents
 >;
 
 type PenFightSocket = Socket<
-  PenFightClientToServerEvents,
-  PenFightServerToClientEvents
+  GramBanglaClientToServerEvents,
+  GramBanglaServerToClientEvents
 >;
 
-export function registerPenFightSocket(io: PenFightIOServer): PenFightRoomManager {
-  const manager = new PenFightRoomManager();
+export function registerPenFightSocket(
+  io: PenFightIOServer,
+  registry = new RoomRegistry(),
+): PenFightRoomManager {
+  const manager = new PenFightRoomManager(registry);
 
   const cleanupPreviousRoom = (socket: PenFightSocket) => {
     const existingCode = manager.getRoomCodeForSocket(socket.id);

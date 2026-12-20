@@ -4,10 +4,10 @@ import {
   MAIN_TRACK_LENGTH,
   getGlobalTrackIndex,
   isSafeTrackIndex,
-} from './board';
-import { nextSeededRandom } from './rng';
-import { getLegalTokenIds } from './rules';
-import type { AiDifficulty, LudoState } from './types';
+} from './board.js';
+import { nextSeededRandom } from './rng.js';
+import { getLegalTokenIds } from './rules.js';
+import type { AiDifficulty, LudoState } from './types.js';
 
 export const LUDO_AI_LABELS_BN: Record<AiDifficulty, string> = {
   easy: 'সহজ',
@@ -72,22 +72,12 @@ function scoreMove(state: LudoState, tokenId: number, difficulty: AiDifficulty):
 
   let score = 0;
 
-  // 1. Exact roll reaching final home triangle
-  if (toProgress === HOME_PROGRESS) {
-    score += 180;
-  }
-
-  // 2. Entering the safe colored home column
+  if (toProgress === HOME_PROGRESS) score += 180;
   if (fromProgress <= LAST_MAIN_TRACK_PROGRESS && toProgress > LAST_MAIN_TRACK_PROGRESS) {
     score += 95;
   }
+  if (fromProgress === -1 && dice === 6) score += 90;
 
-  // 3. Leaving base on a 6
-  if (fromProgress === -1 && dice === 6) {
-    score += 90;
-  }
-
-  // 4. Capture evaluation (ignoring safe squares)
   if (toTrack !== null && !isSafeTrackIndex(toTrack)) {
     for (let oppIdx = 0; oppIdx < state.players.length; oppIdx++) {
       if (oppIdx === selfIdx) continue;
@@ -100,45 +90,29 @@ function scoreMove(state: LudoState, tokenId: number, difficulty: AiDifficulty):
     }
   }
 
-  // 5. Safe square preference
-  if (toTrack !== null && isSafeTrackIndex(toTrack)) {
-    score += 55;
-  }
-
-  // 6. General progress forward
+  if (toTrack !== null && isSafeTrackIndex(toTrack)) score += 55;
   score += Math.max(0, toProgress) * 0.7;
 
-  // 7. Hard AI tactical extras: danger avoidance, leaving safe penalty, and blocking/chasing opponents
   if (difficulty === 'hard') {
     if (fromTrack !== null) {
       const currentThreats = countOpponentThreateningSquare(state, selfIdx, fromTrack);
-      if (currentThreats > 0) {
-        score += 75 + currentThreats * 20; // Escape capture range!
-      }
+      if (currentThreats > 0) score += 75 + currentThreats * 20;
       if (isSafeTrackIndex(fromTrack) && toTrack !== null && !isSafeTrackIndex(toTrack)) {
-        score -= 22; // Reluctant to leave a safe square unless worthwhile
+        score -= 22;
       }
     }
 
     if (toTrack !== null) {
       const landingThreats = countOpponentThreateningSquare(state, selfIdx, toTrack);
-      if (landingThreats > 0) {
-        score -= 68 + landingThreats * 22 + toProgress * 0.5; // Avoid capture range!
-      }
+      if (landingThreats > 0) score -= 68 + landingThreats * 22 + toProgress * 0.5;
       const chaseTargets = countOpponentsAheadInRange(state, selfIdx, toTrack);
-      score += chaseTargets * 24; // Pressure / block opponent tokens ahead
+      score += chaseTargets * 24;
     }
   }
 
   return score;
 }
 
-/**
- * Pure seeded AI token selector for Ludo.
- * - Easy: mostly random (75% random legal move)
- * - Medium: capture / safe / leave-base / home heuristics
- * - Hard: adds danger avoidance & opponent blocking/pursuit
- */
 export function chooseLudoAiMove(
   state: LudoState,
   difficulty: AiDifficulty,

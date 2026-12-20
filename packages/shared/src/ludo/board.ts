@@ -1,4 +1,4 @@
-import type { GridCoord, LudoColor } from './types';
+import type { GridCoord, LudoColor } from './types.js';
 
 export const CLOCKWISE_COLORS: readonly LudoColor[] = ['red', 'green', 'yellow', 'blue'] as const;
 
@@ -134,9 +134,6 @@ export const MAIN_TRACK_COORDS: readonly GridCoord[] = [
   { col: 0, row: 6 },
 ] as const;
 
-/**
- * 5 colored home-column squares (progress 51..55) per color leading to the center triangle (56).
- */
 export const HOME_COLUMN_COORDS: Record<LudoColor, readonly GridCoord[]> = {
   red: [
     { col: 1, row: 7 },
@@ -168,9 +165,6 @@ export const HOME_COLUMN_COORDS: Record<LudoColor, readonly GridCoord[]> = {
   ],
 };
 
-/**
- * Base yard pad positions (in 15x15 grid coordinates, fractional cell centers) for each color's 4 tokens.
- */
 export const BASE_TOKEN_COORDS: Record<LudoColor, readonly GridCoord[]> = {
   red: [
     { col: 1.7, row: 1.7 },
@@ -198,9 +192,6 @@ export const BASE_TOKEN_COORDS: Record<LudoColor, readonly GridCoord[]> = {
   ],
 };
 
-/**
- * Final home triangle resting coordinates (progress === 56) inside the 3x3 center (cols 6..8, rows 6..8).
- */
 export const HOME_TRIANGLE_COORDS: Record<LudoColor, GridCoord> = {
   red: { col: 6.45, row: 7 },
   green: { col: 7, row: 6.45 },

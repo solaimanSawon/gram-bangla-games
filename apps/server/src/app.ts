@@ -2,13 +2,31 @@ import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { APP_META, GAMES_CATALOG, type HealthResponse } from '@gram-bangla/shared';
 import { env } from './config/env.js';
+import { RoomRegistry } from './rooms/roomRegistry.js';
 
-export function createApp() {
+const LAN_DEV_ORIGIN_REGEX =
+  /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}):\d+$/;
+
+export function isAllowedOrigin(origin: string | undefined, allowedOrigins: string[]): boolean {
+  if (!origin) return true;
+  if (allowedOrigins.includes(origin)) return true;
+  if (env.nodeEnv === 'development' && LAN_DEV_ORIGIN_REGEX.test(origin)) return true;
+  return false;
+}
+
+export function createApp(registry = new RoomRegistry()) {
   const app = express();
+  const allowedOrigins = env.clientOrigin.split(',').map((origin) => origin.trim());
 
   app.use(
     cors({
-      origin: env.clientOrigin.split(',').map((origin) => origin.trim()),
+      origin: (origin, callback) => {
+        if (isAllowedOrigin(origin, allowedOrigins)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error('CORS origin not allowed'));
+      },
     }),
   );
   app.use(express.json());
@@ -27,6 +45,24 @@ export function createApp() {
   app.get('/api/games', (_req: Request, res: Response) => {
     res.status(200).json({
       games: GAMES_CATALOG,
+    });
+  });
+
+  app.get('/api/rooms/:code', (req: Request, res: Response) => {
+    const rawCode = String(req.params.code ?? '').trim().toUpperCase();
+    const gameType = registry.getGameType(rawCode);
+    if (!gameType) {
+      res.status(404).json({
+        found: false,
+        code: rawCode,
+        error: 'এই কোডের কোনো সক্রিয় রুম পাওয়া যায়নি।',
+      });
+      return;
+    }
+    res.status(200).json({
+      found: true,
+      code: rawCode,
+      gameType,
     });
   });
 

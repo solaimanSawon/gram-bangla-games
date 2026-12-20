@@ -1,5 +1,5 @@
 import { GAMES_CATALOG } from '@gram-bangla/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ComingSoonSection } from './components/ComingSoonSection';
 import { FeaturedGameCard } from './components/FeaturedGameCard';
 import { Footer } from './components/Footer';
@@ -10,6 +10,7 @@ import { BaghChalCard } from './components/bagh-chal/BaghChalCard';
 import { BaghChalModal } from './components/bagh-chal/BaghChalModal';
 import { LudoCard } from './components/ludo/LudoCard';
 import { LudoModal } from './components/ludo/LudoModal';
+import { loadStoredLudoSession } from './components/ludo/LudoOnlineView';
 import { PenFightCard } from './components/pen-fight/PenFightCard';
 import { PenFightModal } from './components/pen-fight/PenFightModal';
 import { SholoGutiCard } from './components/sholo-guti/SholoGutiCard';
@@ -17,24 +18,72 @@ import { SholoGutiModal } from './components/sholo-guti/SholoGutiModal';
 
 type ActiveGameModal = 'seven-stones' | 'pen-fight' | 'sholo-guti' | 'bagh-chal' | 'ludo' | null;
 
-function readInitialRoomCodeFromUrl(): string | undefined {
-  if (typeof window === 'undefined') return undefined;
-  const raw = new URLSearchParams(window.location.search).get('room');
-  if (!raw) return undefined;
+function readInitialRoomParams(): { code?: string; game?: 'ludo' | 'pen-fight' } {
+  if (typeof window === 'undefined') return {};
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get('room');
+  const gameParam = params.get('game');
+  if (!raw) return {};
   const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-  return cleaned.length > 0 ? cleaned : undefined;
+  if (cleaned.length === 0) return {};
+
+  if (gameParam === 'ludo') return { code: cleaned, game: 'ludo' };
+  if (gameParam === 'pen-fight') return { code: cleaned, game: 'pen-fight' };
+
+  const storedLudo = loadStoredLudoSession();
+  if (storedLudo && storedLudo.code === cleaned) {
+    return { code: cleaned, game: 'ludo' };
+  }
+  return { code: cleaned };
 }
 
 export function App() {
-  const initialRoomCode = readInitialRoomCodeFromUrl();
+  const initialParams = readInitialRoomParams();
 
-  const [activeModal, setActiveModal] = useState<ActiveGameModal>(
-    initialRoomCode ? 'pen-fight' : null,
-  );
+  const [activeModal, setActiveModal] = useState<ActiveGameModal>(() => {
+    if (!initialParams.code) return null;
+    if (initialParams.game === 'ludo') return 'ludo';
+    if (initialParams.game === 'pen-fight') return 'pen-fight';
+    return null;
+  });
   const [penFightView, setPenFightView] = useState<'offline' | 'online'>(
-    initialRoomCode ? 'online' : 'offline',
+    initialParams.game === 'pen-fight' ? 'online' : 'offline',
   );
-  const [prefilledRoomCode, setPrefilledRoomCode] = useState<string | undefined>(initialRoomCode);
+  const [ludoView, setLudoView] = useState<'offline' | 'online'>(
+    initialParams.game === 'ludo' ? 'online' : 'offline',
+  );
+  const [prefilledRoomCode, setPrefilledRoomCode] = useState<string | undefined>(
+    initialParams.code,
+  );
+
+  // Resolve plain ?room=CODE links against the server room registry so both Pen Fight & Ludo share links work!
+  useEffect(() => {
+    if (!initialParams.code || initialParams.game) return;
+    let cancelled = false;
+    const resolveRoom = async () => {
+      try {
+        const res = await fetch(`/api/rooms/${encodeURIComponent(initialParams.code!)}`);
+        if (!cancelled && res.ok) {
+          const data = (await res.json()) as { found?: boolean; gameType?: string };
+          if (data.gameType === 'ludo') {
+            setLudoView('online');
+            setActiveModal('ludo');
+            return;
+          }
+        }
+      } catch {
+        // Fall back to pen-fight if API lookup unavailable
+      }
+      if (!cancelled) {
+        setPenFightView('online');
+        setActiveModal('pen-fight');
+      }
+    };
+    void resolveRoom();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialParams.code, initialParams.game]);
 
   const sevenStonesGame =
     GAMES_CATALOG.find((game) => game.id === 'seven-stones') ?? GAMES_CATALOG[0];
@@ -45,9 +94,7 @@ export function App() {
   const baghChalGame =
     GAMES_CATALOG.find((game) => game.id === 'bagh-chal') ?? GAMES_CATALOG[3];
   const ludoGame = GAMES_CATALOG.find((game) => game.id === 'ludo') ?? GAMES_CATALOG[4];
-  const comingSoonGames = GAMES_CATALOG.filter(
-    (game) => game.status === 'coming_soon',
-  );
+  const comingSoonGames = GAMES_CATALOG.filter((game) => game.status === 'coming_soon');
 
   const openPenFight = (view: 'offline' | 'online') => {
     setPenFightView(view);
@@ -55,6 +102,14 @@ export function App() {
       setPrefilledRoomCode(undefined);
     }
     setActiveModal('pen-fight');
+  };
+
+  const openLudo = (view: 'offline' | 'online') => {
+    setLudoView(view);
+    if (view === 'offline') {
+      setPrefilledRoomCode(undefined);
+    }
+    setActiveModal('ludo');
   };
 
   return (
@@ -102,7 +157,8 @@ export function App() {
             />
             <LudoCard
               game={ludoGame}
-              onPlayNow={() => setActiveModal('ludo')}
+              onPlayNow={() => openLudo('offline')}
+              onPlayOnline={() => openLudo('online')}
             />
           </div>
         </section>
@@ -136,6 +192,8 @@ export function App() {
 
       <LudoModal
         isOpen={activeModal === 'ludo'}
+        initialView={ludoView}
+        initialRoomCode={prefilledRoomCode}
         onClose={() => setActiveModal(null)}
       />
     </div>

@@ -20,6 +20,7 @@ export interface PenFightLobbyPlayer {
 
 export interface PenFightRoomState {
   code: string;
+  gameType?: 'pen-fight';
   status: PenFightRoomStatus;
   hostId: string;
   players: PenFightLobbyPlayer[];

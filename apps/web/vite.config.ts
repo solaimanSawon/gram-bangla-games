@@ -4,11 +4,12 @@ import { defineConfig, loadEnv } from 'vite';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const apiProxyTarget = env.VITE_API_URL || 'http://localhost:4000';
+  const apiProxyTarget = env.VITE_API_URL || 'http://127.0.0.1:4000';
 
   return {
     plugins: [react(), tailwindcss()],
     server: {
+      host: true, // Bind 0.0.0.0 so phones on the same Wi-Fi LAN can connect
       port: 5173,
       proxy: {
         '/api': {

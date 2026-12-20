@@ -9,6 +9,7 @@ import {
   type PenFightRoomState,
   type PenFightWinScoreOption,
 } from '@gram-bangla/shared';
+import { RoomRegistry } from './roomRegistry.js';
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -118,23 +119,18 @@ function cloneRoom(room: PenFightRoomState): PenFightRoomState {
 export class PenFightRoomManager {
   private readonly rooms = new Map<string, PenFightRoomState>();
   private readonly socketToRoom = new Map<string, string>();
+  private readonly registry: RoomRegistry;
+
+  constructor(registry = new RoomRegistry()) {
+    this.registry = registry;
+  }
 
   private generateUniqueRoomCode(): string {
-    const alphabet = PEN_FIGHT_LOBBY_RULES.ROOM_CODE_ALPHABET;
-    const length = PEN_FIGHT_LOBBY_RULES.ROOM_CODE_LENGTH;
-
-    for (let attempt = 0; attempt < 64; attempt++) {
-      const bytes = crypto.randomBytes(length);
-      let code = '';
-      for (let i = 0; i < length; i++) {
-        code += alphabet[bytes[i] % alphabet.length];
-      }
-      if (!this.rooms.has(code)) {
-        return code;
-      }
-    }
-
-    throw new Error('Failed to generate unique room code');
+    return this.registry.generateUniqueCode(
+      'pen-fight',
+      PEN_FIGHT_LOBBY_RULES.ROOM_CODE_ALPHABET,
+      PEN_FIGHT_LOBBY_RULES.ROOM_CODE_LENGTH,
+    );
   }
 
   public getRoomCodeForSocket(socketId: string): string | undefined {
@@ -156,6 +152,7 @@ export class PenFightRoomManager {
 
     const room: PenFightRoomState = {
       code,
+      gameType: 'pen-fight',
       status: 'lobby',
       hostId: socketId,
       players: [hostPlayer],
@@ -359,6 +356,7 @@ export class PenFightRoomManager {
         this.socketToRoom.delete(remaining.id);
       }
       this.rooms.delete(code);
+      this.registry.unregister(code);
       return {
         roomCode: code,
         closed: true,

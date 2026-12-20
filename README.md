@@ -1,26 +1,23 @@
 # GramBangla Games (গ্রামবাংলা গেমস)
 
-A responsive, mobile-first browser platform for traditional Bangladeshi village games — starting with **Seven Stones (সাতচাড়া / Sat Chara)**.
-
-> **Current Stage:** Phase 1 — Project Foundation (monorepo setup, mobile-first homepage, Phaser 3 readiness preview, Express API health check). Gameplay, authentication, database, and multiplayer are intentionally deferred to upcoming phases.
+A responsive, mobile-first browser platform for traditional Bangladeshi village games — featuring **Seven Stones (সাতচাড়া)**, **Pen Fight (কলম টোক্কা)**, **Sholo Guti (১৬ গুটি)**, **Bagh-Chal (বাঘ-ছাগল)**, and **Ludo (লুডু — offline + 2–4 player online)**.
 
 ## Tech Stack
 
-- **Web (`apps/web`):** React 19, Vite, TypeScript, Tailwind CSS v4, Phaser 3
-- **Server (`apps/server`):** Node.js, Express, TypeScript
-- **Shared (`packages/shared`):** TypeScript types & static catalog
-- **Planned (Next Phases):** Socket.IO for real-time multiplayer
+- **Web (`apps/web`):** React 19, Vite, TypeScript, Tailwind CSS v4, Phaser 3, Socket.IO Client, Web Audio API
+- **Server (`apps/server`):** Node.js, Express, TypeScript, Socket.IO
+- **Shared (`packages/shared`):** Pure deterministic game rules (Ludo core), Socket.IO event contracts, and game catalog
 
 ## Workspace Structure
 
 ```text
 gram-bangla-games/
 ├── apps/
-│   ├── web/         # Frontend application
-│   └── server/      # Backend Express API
+│   ├── web/         # Frontend application (Vite + React + Phaser 3)
+│   └── server/      # Authoritative Express + Socket.IO backend
 ├── packages/
-│   └── shared/      # Shared TypeScript types and constants
-├── docs/            # Architecture documentation
+│   └── shared/      # Shared Ludo core, room/socket contracts, and catalog
+├── docs/            # Architecture & reference docs
 ├── .env.example
 ├── .gitignore
 └── package.json
@@ -45,46 +42,61 @@ gram-bangla-games/
    npm run build:shared
    ```
 
-3. **Configure environment variables (optional)**
-
-   Copy `.env.example` to `.env` and adjust values if needed:
+3. **Run both web and server concurrently (development):**
 
    ```bash
-   cp .env.example .env
+   npm run dev
    ```
 
-## Run Commands
+   - Web App: `http://localhost:5173`
+   - API / Socket.IO Server: `http://localhost:4000`
+   - Health Check: `http://localhost:4000/api/health`
 
-- **Run both web and server concurrently (development):**
+## Testing on Phones over the Same Wi-Fi (LAN Testing)
 
-  ```bash
-  npm run dev
-  ```
+Both the Vite frontend (`host: true`) and Express + Socket.IO server (`0.0.0.0`) automatically bind to all local network interfaces, and the client derives the Socket.IO URL dynamically from the page hostname (never hardcoded to `localhost`).
 
-  - Web App: `http://localhost:5173`
-  - API Server: `http://localhost:4000`
-  - Health Check: `http://localhost:4000/api/health`
+1. **Make sure your PC and phone(s) are on the same Wi-Fi network.**
+2. **Start both servers on your PC:**
 
-- **Run individually:**
+   ```bash
+   npm run build:shared
+   npm run dev
+   ```
 
-  ```bash
-  npm run dev:server
-  npm run dev:web
-  ```
+3. **Find your PC's local LAN IP address:**
+   - **Windows (PowerShell / CMD):** run `ipconfig` and look for `IPv4 Address` under your Wi-Fi adapter (for example `192.168.1.25`).
+   - **macOS / Linux:** run `ifconfig` or `hostname -I`.
+   - The backend console also logs `[GramBangla Server] LAN address: http://<YOUR-LAN-IP>:4000` and Vite prints `Network: http://<YOUR-LAN-IP>:5173/`.
+4. **Open on your phone's browser:**
 
-- **Typecheck all workspaces:**
+   ```text
+   http://<YOUR-PC-LAN-IP>:5173
+   ```
 
-  ```bash
-  npm run typecheck
-  ```
+   Example: `http://192.168.1.25:5173`
 
-- **Production build (shared + server + web):**
+5. **Join a room directly with a share link:**
+   Create an online Ludo room on one device, tap **শেয়ার লিংক কপি**, and open the URL on another phone:
 
-  ```bash
-  npm run build
-  ```
+   ```text
+   http://<YOUR-PC-LAN-IP>:5173/?room=ABC123
+   ```
 
-## API Endpoints (Phase 1)
+   *(Note: on Windows, if the phone cannot load the page, allow Node.js / port `5173` through Windows Defender Firewall for Private networks.)*
+
+## Test, Typecheck & Build Commands
+
+- **Typecheck all workspaces:** `npm run typecheck`
+- **Production build (shared + server + web):** `npm run build`
+- **Ludo pure core unit tests:** `npm run test:ludo`
+- **Ludo authoritative server tests:** `npm run test:ludo-server`
+- **Bagh-Chal unit tests:** `npm run test:bagh-chal`
+- **Sholo Guti unit tests:** `npm run test:sholo-guti`
+- **Pen Fight deterministic replay tests:** `npm run test:pen-fight`
+
+## API Endpoints
 
 - `GET /api/health` — Returns service health, version, environment, timestamp, and uptime.
 - `GET /api/games` — Returns static metadata for featured and upcoming village games.
+- `GET /api/rooms/:code` — Resolves an active room code to its `gameType` (`'ludo'` or `'pen-fight'`).

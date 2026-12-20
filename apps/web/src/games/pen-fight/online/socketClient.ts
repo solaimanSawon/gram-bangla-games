@@ -4,6 +4,7 @@ import type {
   SocketAck,
 } from '@gram-bangla/shared';
 import { io, type Socket } from 'socket.io-client';
+import { resolveDynamicSocketUrl } from '../../ludo/online/socketClient';
 
 export type PenFightSocket = Socket<
   PenFightServerToClientEvents,
@@ -11,18 +12,10 @@ export type PenFightSocket = Socket<
 >;
 
 export function createPenFightSocket(): PenFightSocket {
-  const configuredUrl = import.meta.env.VITE_API_URL?.trim();
-  const targetUrl =
-    configuredUrl && configuredUrl.length > 0
-      ? configuredUrl
-      : typeof window !== 'undefined'
-        ? window.location.origin
-        : 'http://localhost:4000';
-
-  return io(targetUrl, {
+  return io(resolveDynamicSocketUrl(), {
     autoConnect: false,
     transports: ['websocket', 'polling'],
-    reconnectionAttempts: 3,
+    reconnectionAttempts: 5,
     reconnectionDelay: 800,
     timeout: 6000,
   });

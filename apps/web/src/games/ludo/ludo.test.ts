@@ -1,20 +1,18 @@
 import assert from 'node:assert/strict';
-import { chooseLudoAiMove } from './ai';
 import {
   HOME_PROGRESS,
   MAIN_TRACK_COORDS,
   SAFE_TRACK_INDICES,
   STAR_TRACK_INDICES,
   START_TRACK_INDEX,
-  getGlobalTrackIndex,
-} from './board';
-import {
   applyTokenMove,
+  chooseLudoAiMove,
   createLudoState,
   getDangerTokenKeys,
+  getGlobalTrackIndex,
   getLegalTokenIds,
   rollDice,
-} from './rules';
+} from '@gram-bangla/shared';
 
 // =========================================================================
 // 1. Board path integrity: 52 unique main track squares + 8 safe squares

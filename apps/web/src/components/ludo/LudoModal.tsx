@@ -34,9 +34,12 @@ import {
 } from './LudoBoard';
 import { LudoDice } from './LudoDice';
 import { LudoHud } from './LudoHud';
+import { LudoOnlineView } from './LudoOnlineView';
 
 interface LudoModalProps {
   isOpen: boolean;
+  initialView?: 'offline' | 'online';
+  initialRoomCode?: string;
   onClose: () => void;
 }
 
@@ -53,7 +56,13 @@ function generateSessionSeed(): number {
   return ((Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0) || 1;
 }
 
-export function LudoModal({ isOpen, onClose }: LudoModalProps) {
+export function LudoModal({
+  isOpen,
+  initialView = 'offline',
+  initialRoomCode,
+  onClose,
+}: LudoModalProps) {
+  const [view, setView] = useState<'offline' | 'online'>(initialView);
   const [mode, setMode] = useState<LudoSetupMode>('ai_1');
   const [difficulty, setDifficulty] = useState<AiDifficulty>('medium');
   const [humanColor, setHumanColor] = useState<LudoColor>('red');
@@ -194,6 +203,7 @@ export function LudoModal({ isOpen, onClose }: LudoModalProps) {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     clearAllTimers();
+    setView(initialView);
     setShowStartMenu(true);
     setIsRolling(false);
     setAnimatingToken(null);
@@ -212,7 +222,7 @@ export function LudoModal({ isOpen, onClose }: LudoModalProps) {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [clearAllTimers, clearEffectTimers, isOpen, onClose]);
+  }, [clearAllTimers, clearEffectTimers, initialView, isOpen, onClose]);
 
   const finalizeMoveEffects = useCallback(
     (next: LudoState, record: LudoMoveRecord) => {
@@ -443,7 +453,7 @@ export function LudoModal({ isOpen, onClose }: LudoModalProps) {
 
   // Fast, snappy automatic AI turns
   useEffect(() => {
-    if (!isOpen || showStartMenu || state.status !== 'playing') return;
+    if (!isOpen || view !== 'offline' || showStartMenu || state.status !== 'playing') return;
     if (isRolling || animatingToken !== null || flyingBackTokens.length > 0) return;
 
     const activePlayer = state.players[state.turnIndex];
@@ -480,6 +490,7 @@ export function LudoModal({ isOpen, onClose }: LudoModalProps) {
     showStartMenu,
     state,
     triggerRoll,
+    view,
   ]);
 
   const activePlayer = state.players[state.turnIndex];
@@ -547,39 +558,61 @@ export function LudoModal({ isOpen, onClose }: LudoModalProps) {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2">
-            <button
-              type="button"
-              data-testid="ludo-mute-toggle"
-              onClick={toggleMute}
-              className={`cursor-pointer rounded-xl border px-2 py-1.5 text-[11px] font-bold transition sm:px-2.5 sm:text-xs ${
-                muted
-                  ? 'border-terracotta-500/40 bg-terracotta-100 text-terracotta-700'
-                  : 'border-cream-200 bg-cream-50 text-soil-700 hover:bg-cream-100'
-              }`}
-              title={muted ? 'শব্দ চালু করুন' : 'শব্দ বন্ধ করুন'}
-            >
-              {muted ? '🔇 মিউট' : '🔊 শব্দ'}
-            </button>
-            <button
-              type="button"
-              data-testid="ludo-fast-toggle"
-              onClick={() => setFastPace((prev) => !prev)}
-              className={`cursor-pointer rounded-xl border px-2 py-1.5 text-[11px] font-bold transition sm:px-2.5 sm:text-xs ${
-                fastPace
-                  ? 'border-marigold-600 bg-marigold-400 text-paddy-950'
-                  : 'border-cream-200 bg-cream-50 text-soil-700 hover:bg-cream-100'
-              }`}
-              title="এআই ও অ্যানিমেশনের গতি বাড়ান"
-            >
-              ⚡ {fastPace ? 'দ্রুত: চালু' : 'দ্রুত'}
-            </button>
-            <button
-              type="button"
-              onClick={() => startNewGame()}
-              className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2 py-1.5 text-[11px] font-bold text-paddy-900 transition hover:border-paddy-500 hover:bg-paddy-50 sm:px-2.5 sm:text-xs"
-            >
-              ↻ রিস্টার্ট
-            </button>
+            {view === 'offline' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearAllTimers();
+                    setView('online');
+                  }}
+                  className="cursor-pointer rounded-xl border border-paddy-700/30 bg-paddy-50 px-2 py-1.5 text-[11px] font-bold text-paddy-900 transition hover:bg-paddy-100 sm:px-2.5 sm:text-xs"
+                >
+                  🌐 অনলাইন
+                </button>
+                <button
+                  type="button"
+                  data-testid="ludo-mute-toggle"
+                  onClick={toggleMute}
+                  className={`cursor-pointer rounded-xl border px-2 py-1.5 text-[11px] font-bold transition sm:px-2.5 sm:text-xs ${
+                    muted
+                      ? 'border-terracotta-500/40 bg-terracotta-100 text-terracotta-700'
+                      : 'border-cream-200 bg-cream-50 text-soil-700 hover:bg-cream-100'
+                  }`}
+                  title={muted ? 'শব্দ চালু করুন' : 'শব্দ বন্ধ করুন'}
+                >
+                  {muted ? '🔇 মিউট' : '🔊 শব্দ'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="ludo-fast-toggle"
+                  onClick={() => setFastPace((prev) => !prev)}
+                  className={`cursor-pointer rounded-xl border px-2 py-1.5 text-[11px] font-bold transition sm:px-2.5 sm:text-xs ${
+                    fastPace
+                      ? 'border-marigold-600 bg-marigold-400 text-paddy-950'
+                      : 'border-cream-200 bg-cream-50 text-soil-700 hover:bg-cream-100'
+                  }`}
+                  title="এআই ও অ্যানিমেশনের গতি বাড়ান"
+                >
+                  ⚡ {fastPace ? 'দ্রুত: চালু' : 'দ্রুত'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startNewGame()}
+                  className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2 py-1.5 text-[11px] font-bold text-paddy-900 transition hover:border-paddy-500 hover:bg-paddy-50 sm:px-2.5 sm:text-xs"
+                >
+                  ↻ রিস্টার্ট
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setView('offline')}
+                className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-soil-700 hover:bg-cream-100"
+              >
+                অফলাইন মোড
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -590,7 +623,14 @@ export function LudoModal({ isOpen, onClose }: LudoModalProps) {
           </div>
         </div>
 
-        {/* Main Content — mobile maximizes board width & keeps dice right underneath */}
+        {/* Main Content — either Online Ludo or Offline Ludo */}
+        {view === 'online' ? (
+          <LudoOnlineView
+            initialRoomCode={initialRoomCode}
+            onBackToOffline={() => setView('offline')}
+            onBackHome={onClose}
+          />
+        ) : (
         <div className="space-y-2 p-2 sm:space-y-3 sm:p-4">
           <LudoHud
             state={state}
@@ -864,6 +904,7 @@ export function LudoModal({ isOpen, onClose }: LudoModalProps) {
             )}
           </div>
         </div>
+        )}
       </div>
     </div>
   );
