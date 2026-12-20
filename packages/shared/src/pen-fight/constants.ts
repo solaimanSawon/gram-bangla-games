@@ -1,4 +1,4 @@
-import type { AiDifficulty, ArenaKey, BalanceTune, PenStyleKey } from './types';
+import type { AiDifficulty, ArenaKey, BalanceTune, PenStyleKey } from './types.js';
 
 export interface ArenaPreset {
   labelBn: string;
@@ -24,14 +24,10 @@ export interface AiDifficultyPreset {
   powerErr: number;
 }
 
-/**
- * Single source of truth for all Pen Fight (কলম টোক্কা) physics & balance tuning values.
- */
 export const PEN_FIGHT_CONFIG = {
   LOGICAL_W: 1040,
   LOGICAL_H: 600,
 
-  // Laminated school desk play surface (outer dark margin is decoration only)
   DESK: {
     x: 60,
     y: 40,
@@ -41,18 +37,15 @@ export const PEN_FIGHT_CONFIG = {
     lipZone: 18,
   },
 
-  // Pen physical dimensions
   PEN_LENGTH: 140,
   PEN_WIDTH: 16,
   PEN_CIRCLES: 7,
   HIT_PEN_TOLERANCE: 32,
 
-  // Deterministic fixed-timestep simulation (1/120s with 4 substeps => 480Hz collision resolution)
   FIXED_DT: 1 / 120,
   SUBSTEPS: 4,
   MAX_FRAME_DT: 0.05,
 
-  // Default balance tuning (kept out of normal user UI)
   DEFAULT_TUNE: {
     flickScale: 1.0,
     frictionScale: 1.0,
@@ -61,7 +54,6 @@ export const PEN_FIGHT_CONFIG = {
     restitution: 0.8,
   } satisfies BalanceTune,
 
-  // Arena presets
   ARENAS: {
     open: {
       labelBn: 'খোলা ডেস্ক',
@@ -92,7 +84,6 @@ export const PEN_FIGHT_CONFIG = {
     },
   } satisfies Record<ArenaKey, ArenaPreset>,
 
-  // Pen weight & feel presets
   STYLES: {
     balanced: {
       labelBn: 'মাঝারি',
@@ -117,14 +108,12 @@ export const PEN_FIGHT_CONFIG = {
     },
   } satisfies Record<PenStyleKey, PenStylePreset>,
 
-  // AI difficulty presets
   AI_PRESETS: {
     easy: { labelBn: 'সহজ', angleErr: 0.26, powerErr: 0.24 },
     medium: { labelBn: 'মাঝারি', angleErr: 0.11, powerErr: 0.14 },
     hard: { labelBn: 'কঠিন', angleErr: 0.04, powerErr: 0.06 },
   } satisfies Record<AiDifficulty, AiDifficultyPreset>,
 
-  // Slingshot & motion thresholds
   MAX_DRAG_DIST: 145,
   MIN_FLICK_DIST: 12,
   POWER_CURVE_EXP: 1.35,
@@ -136,7 +125,6 @@ export const PEN_FIGHT_CONFIG = {
   PEN_SEPARATION_SLOP: 0.5,
   PEN_SOLVER_ITERATIONS: 2,
 
-  // Edge-catch save triggers ONLY on the desk lip before crossing AND only at low speed
   EDGE_SAVE_BAND: 12,
   EDGE_SAVE_PAD: 14,
   EDGE_SAVE_MAX_SPEED: 240,
@@ -151,19 +139,16 @@ export const PEN_FIGHT_CONFIG = {
   AI_THINK_DELAY_SEC: 0.68,
   AI_ROUND_START_DELAY_SEC: 0.72,
 
-  // Center rubber eraser obstacle
   ERASER: {
     w: 74,
     h: 36,
     restitution: 0.72,
   },
 
-  // Wooden ruler bumpers for Rail Guard arena
   RAIL_THICKNESS: 14,
   RAIL_SEGMENT_W: 440,
   RAIL_RESTITUTION: 0.78,
 
-  // Sound event rate-limit cooldowns inside physics ticks
   EVENT_COOLDOWN_PEN: 0.055,
   EVENT_COOLDOWN_ERASER: 0.08,
   EVENT_COOLDOWN_RAIL: 0.08,

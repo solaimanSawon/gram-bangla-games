@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
-import { createMatchState, replayMatch } from './engine';
-import type { MatchConfig, ShotInput } from './types';
+import {
+  createMatchState,
+  replayMatch,
+  type MatchConfig,
+  type ShotInput,
+} from '@gram-bangla/shared/pen-fight';
 
 const BASE_CONFIG: MatchConfig = {
   seed: 20260420,

@@ -14,6 +14,7 @@ import { LudoModal } from './components/ludo/LudoModal';
 import { loadStoredLudoSession } from './components/ludo/LudoOnlineView';
 import { PenFightCard } from './components/pen-fight/PenFightCard';
 import { PenFightModal } from './components/pen-fight/PenFightModal';
+import { loadStoredPenFightSession } from './components/pen-fight/PenFightOnlineView';
 import { SholoGutiCard } from './components/sholo-guti/SholoGutiCard';
 import { SholoGutiModal } from './components/sholo-guti/SholoGutiModal';
 import { loadStoredSholoGutiSession } from './components/sholo-guti/SholoGutiOnlineView';
@@ -46,6 +47,9 @@ function readInitialRoomParams(): { code?: string; game?: OnlineGameType } {
 
   const storedBc = loadStoredBaghChalSession();
   if (storedBc && storedBc.code === cleaned) return { code: cleaned, game: 'bagh-chal' };
+
+  const storedPf = loadStoredPenFightSession();
+  if (storedPf && storedPf.code === cleaned) return { code: cleaned, game: 'pen-fight' };
 
   return { code: cleaned };
 }

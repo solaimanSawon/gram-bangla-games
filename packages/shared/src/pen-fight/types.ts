@@ -79,6 +79,7 @@ export interface MatchConfig {
   penStyle: PenStyleKey;
   eraserEnabled: boolean;
   winScore: number;
+  firstTurn?: PlayerIndex;
   tune?: Partial<BalanceTune>;
 }
 
@@ -117,6 +118,8 @@ export interface MatchState {
   winScore: number;
   tune: BalanceTune;
 
+  /** Player who shoots first on odd rounds (0 by default; swapped on rematch). */
+  firstTurn: PlayerIndex;
   turn: PlayerIndex;
   scores: [number, number];
   round: number;

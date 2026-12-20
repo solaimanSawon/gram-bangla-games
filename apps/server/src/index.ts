@@ -45,7 +45,15 @@ const validReconnectWindow =
     ? reconnectWindowOverride
     : undefined;
 
-registerPenFightSocket(io, registry);
+const pfTimeoutOverride = Number(process.env.PEN_FIGHT_SHOT_TIMEOUT_MS);
+
+registerPenFightSocket(io, registry, {
+  shotTimeoutMs:
+    Number.isFinite(pfTimeoutOverride) && pfTimeoutOverride >= 2000
+      ? pfTimeoutOverride
+      : undefined,
+  reconnectWindowMs: validReconnectWindow,
+});
 registerLudoSocket(io, registry, {
   turnTimeoutMs:
     Number.isFinite(turnTimeoutOverride) && turnTimeoutOverride >= 2000

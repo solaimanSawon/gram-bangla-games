@@ -17,6 +17,10 @@
     "./bagh-chal": {
       "types": "./dist/bagh-chal/index.d.ts",
       "import": "./dist/bagh-chal/index.js"
+    },
+    "./pen-fight": {
+      "types": "./dist/pen-fight/index.d.ts",
+      "import": "./dist/pen-fight/index.js"
     }
   },
   "scripts": {

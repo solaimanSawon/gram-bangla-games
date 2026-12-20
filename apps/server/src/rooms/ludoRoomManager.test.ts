@@ -24,11 +24,11 @@ async function runTests() {
     const pfRoom = pfManager.createRoom('pf-sock-1', 'রহিম');
     assert.equal(pfRoom.ok, true);
     if (!pfRoom.ok) throw new Error('expected ok');
-    assert.equal(pfRoom.data.gameType, 'pen-fight');
-    assert.equal(registry.getGameType(pfRoom.data.code), 'pen-fight');
+    assert.equal(pfRoom.data.room.gameType, 'pen-fight');
+    assert.equal(registry.getGameType(pfRoom.data.room.code), 'pen-fight');
 
     // Trying to join a Pen Fight room via Ludo must be rejected cleanly
-    const crossJoin = ludoManager.joinRoom('ludo-sock-x', pfRoom.data.code, 'করিম');
+    const crossJoin = ludoManager.joinRoom('ludo-sock-x', pfRoom.data.room.code, 'করিম');
     assert.equal(crossJoin.ok, false);
 
     // Create Ludo room

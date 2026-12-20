@@ -1,5 +1,5 @@
-import { PEN_FIGHT_CONFIG as CFG, type ArenaPreset } from './constants';
-import { nextSeededRandom, normalizeSeed } from './rng';
+import { PEN_FIGHT_CONFIG as CFG, type ArenaPreset } from './constants.js';
+import { nextSeededRandom, normalizeSeed } from './rng.js';
 import type {
   ArenaKey,
   BalanceTune,
@@ -11,7 +11,7 @@ import type {
   PlayerIndex,
   Rect2D,
   ShotInput,
-} from './types';
+} from './types.js';
 
 function drawRandom(state: MatchState): number {
   const { value, nextState } = nextSeededRandom(state.rngState);
@@ -186,6 +186,7 @@ export function createMatchState(config: MatchConfig, startInMenu = false): Matc
     ...CFG.DEFAULT_TUNE,
     ...config.tune,
   };
+  const firstTurn: PlayerIndex = config.firstTurn ?? 0;
 
   const placeholderPen0 = createPenState(0, 0, 0, 0, config.penStyle, 0);
   const placeholderPen1 = createPenState(1, 0, 0, Math.PI, config.penStyle, 0);
@@ -202,7 +203,8 @@ export function createMatchState(config: MatchConfig, startInMenu = false): Matc
     winScore: config.winScore,
     tune: mergedTune,
 
-    turn: 0,
+    firstTurn,
+    turn: firstTurn,
     scores: [0, 0],
     round: 1,
     rally: 0,
@@ -280,8 +282,6 @@ function resolvePenToPen(a: PenState, b: PenState, state: MatchState, events: Ph
   let hitX = 0;
   let hitY = 0;
 
-  // Iterative deepest-contact manifold resolution with fresh positions each pass
-  // prevents multi-circle impulse cancellation and guarantees clean separation.
   for (let iter = 0; iter < CFG.PEN_SOLVER_ITERATIONS; iter++) {
     const circlesA = getPenCircles(a);
     const circlesB = getPenCircles(b);
@@ -326,7 +326,8 @@ function resolvePenToPen(a: PenState, b: PenState, state: MatchState, events: Ph
     if (bestOverlap <= 0) break;
 
     const totalInvMass = a.invMass + b.invMass;
-    const sep = (bestOverlap * CFG.PEN_COLLISION_CORRECTION + CFG.PEN_SEPARATION_SLOP) / totalInvMass;
+    const sep =
+      (bestOverlap * CFG.PEN_COLLISION_CORRECTION + CFG.PEN_SEPARATION_SLOP) / totalInvMass;
     a.x -= bestNx * sep * a.invMass;
     a.y -= bestNy * sep * a.invMass;
     b.x += bestNx * sep * b.invMass;
@@ -357,7 +358,6 @@ function resolvePenToPen(a: PenState, b: PenState, state: MatchState, events: Ph
       applyImpulseAtPoint(a, -jImpulse * bestNx, -jImpulse * bestNy, bestCx, bestCy, kbCap);
       applyImpulseAtPoint(b, jImpulse * bestNx, jImpulse * bestNy, bestCx, bestCy, kbCap);
 
-      // Light tangential friction for clean grazing spin without gluing pens together
       const tx = -bestNy;
       const ty = bestNx;
       const vt = rvx * tx + rvy * ty;
@@ -456,11 +456,6 @@ function resolvePenToAABB(
   }
 }
 
-/**
- * Edge-catch save triggers ONLY on the desk lip itself (before crossing off the desk)
- * AND ONLY when moving outward slowly (<= EDGE_SAVE_MAX_SPEED).
- * Fast pens fly straight across the desk edge and fall immediately.
- */
 function tryLipEdgeSave(pen: PenState, state: MatchState, events: PhysicsEvent[]): boolean {
   if (pen.edgeSavesLeft <= 0 || pen.falling || pen.out) return false;
   if (isOffDesk(pen)) return false;
@@ -498,8 +493,6 @@ function tryLipEdgeSave(pen: PenState, state: MatchState, events: PhysicsEvent[]
 
 function triggerFallAtDeskEdge(pen: PenState, events: PhysicsEvent[]): void {
   const d = CFG.DESK;
-  // Clamp starting fall point to the exact desk boundary so the pen falls at the desk rim
-  // and never slides out into the decorative outer margin/frame.
   pen.x = Math.max(d.x, Math.min(d.x + d.w, pen.x));
   pen.y = Math.max(d.y, Math.min(d.y + d.h, pen.y));
 
@@ -514,9 +507,9 @@ function triggerFallAtDeskEdge(pen: PenState, events: PhysicsEvent[]): void {
   events.push({ type: 'fall_off', owner: pen.owner });
 }
 
-export function planAiShot(state: MatchState): ShotInput | null {
-  const aiPen = state.pens[1];
-  const oppPen = state.pens[0];
+export function planAiShotForPlayer(state: MatchState, owner: PlayerIndex): ShotInput | null {
+  const aiPen = state.pens[owner];
+  const oppPen = state.pens[owner === 0 ? 1 : 0];
   if (!aiPen || !oppPen || aiPen.falling || aiPen.out) return null;
 
   const d = CFG.DESK;
@@ -570,11 +563,15 @@ export function planAiShot(state: MatchState): ShotInput | null {
   const grabLocalOffset = localOffsets[offsetIdx] ?? 0;
 
   return {
-    turn: 1,
+    turn: owner,
     grabLocalOffset,
     angle,
     power: Math.max(0, Math.min(1, dragDist / CFG.MAX_DRAG_DIST)),
   };
+}
+
+export function planAiShot(state: MatchState): ShotInput | null {
+  return planAiShotForPlayer(state, 1);
 }
 
 export function applyShot(state: MatchState, shot: ShotInput): PhysicsEvent[] {
@@ -712,7 +709,6 @@ export function stepFixed(state: MatchState, dt: number = CFG.FIXED_DT): Physics
       pen.y += pen.vy * subDt;
       pen.theta += pen.omega * subDt;
 
-      // Desk friction + subtle rim lip resistance
       const lipMult = isInLipZone(pen) ? CFG.LIP_FRICTION_MULT : 1.0;
       const linF = Math.exp(
         -pen.linearDamp * state.tune.frictionScale * aCfg.fricMult * lipMult * subDt,
@@ -750,13 +746,11 @@ export function stepFixed(state: MatchState, dt: number = CFG.FIXED_DT): Physics
         );
       }
 
-      // Low-speed lip save BEFORE crossing the desk boundary
       tryLipEdgeSave(pen, state, events);
     }
 
     resolvePenToPen(state.pens[0], state.pens[1], state, events);
 
-    // Enforce desk edge fall-off AFTER all collisions so a pushed pen falls immediately at the desk edge
     for (const pen of state.pens) {
       if (pen.out || pen.falling) continue;
       if (isOffDesk(pen)) {
@@ -781,7 +775,6 @@ export function stepFixed(state: MatchState, dt: number = CFG.FIXED_DT): Physics
     } else if (allSettled) {
       state.settleTimer += dt;
       if (state.settleTimer >= CFG.STOP_DELAY_SEC) {
-        // Snap residual micro-velocities to exact zero so pens never drift during aim
         p0.vx = 0;
         p0.vy = 0;
         p0.omega = 0;
@@ -813,7 +806,8 @@ export function stepFixed(state: MatchState, dt: number = CFG.FIXED_DT): Physics
     state.roundEndTimer -= dt;
     if (state.roundEndTimer <= 0) {
       state.round += 1;
-      state.turn = state.round % 2 === 1 ? 0 : 1;
+      const first = state.firstTurn ?? 0;
+      state.turn = state.round % 2 === 1 ? first : first === 0 ? 1 : 0;
       resetRoundPens(state);
       if (state.mode === 'ai' && state.turn === 1) {
         state.phase = 'ai_thinking';
@@ -828,9 +822,6 @@ export function stepFixed(state: MatchState, dt: number = CFG.FIXED_DT): Physics
   return events;
 }
 
-/**
- * Display refresh-rate independent accumulator wrapper around `stepFixed`.
- */
 export function stepWithAccumulator(
   state: MatchState,
   frameDt: number,
@@ -853,16 +844,70 @@ export function stepWithAccumulator(
   return { accumulator: acc, events: allEvents, steps };
 }
 
+/**
+ * Computes a deterministic 32-bit FNV-1a hex hash of the settled Pen Fight match state
+ * for server-vs-client sync verification.
+ */
+export function computeMatchStateHash(state: MatchState): string {
+  const parts = [
+    state.phase,
+    state.turn,
+    state.firstTurn,
+    state.round,
+    state.rally,
+    state.scores[0],
+    state.scores[1],
+    state.rngState,
+    ...state.pens.flatMap((p) => [
+      p.owner,
+      Math.round(p.x * 1000),
+      Math.round(p.y * 1000),
+      Math.round(p.theta * 10000),
+      p.edgeSavesLeft,
+      p.falling ? 1 : 0,
+      p.out ? 1 : 0,
+    ]),
+  ];
+  const str = parts.join('|');
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+/**
+ * Authoritative single-shot simulation helper for online server play:
+ * applies the shot and steps the fixed-timestep engine until the shot settles
+ * (including any round transition) and returns all events + final state hash.
+ */
+export function simulateShotToSettle(
+  state: MatchState,
+  shot: ShotInput,
+  maxSteps = 6000,
+): { events: PhysicsEvent[]; hash: string; steps: number } {
+  const events: PhysicsEvent[] = [...applyShot(state, shot)];
+  let steps = 0;
+  while (state.phase !== 'aim' && state.phase !== 'match_end' && steps < maxSteps) {
+    const stepEvents = stepFixed(state, CFG.FIXED_DT);
+    if (stepEvents.length > 0) {
+      events.push(...stepEvents);
+    }
+    steps += 1;
+  }
+  return {
+    events,
+    hash: computeMatchStateHash(state),
+    steps,
+  };
+}
+
 export interface ReplayOptions {
-  /** Optional simulated frame delta (e.g. 1/60 vs 1/120) to verify refresh-rate invariance. */
   frameDt?: number;
   maxStepsPerShot?: number;
 }
 
-/**
- * Pure deterministic match replay from (seed/config + ordered list of shots).
- * Advances simulation until each shot settles (and any round transition completes).
- */
 export function replayMatch(
   config: MatchConfig,
   shots: readonly ShotInput[],
@@ -878,7 +923,6 @@ export function replayMatch(
   for (const shot of shots) {
     if (state.phase === 'match_end') break;
 
-    // Wait for aim phase if currently in round_end
     let guard = 0;
     while (isWaitingForNextShot() && guard < maxSteps) {
       const res = stepWithAccumulator(state, frameDt, accumulator);

@@ -88,6 +88,8 @@ export function PenFightModal({
   const accumulatorRef = useRef(0);
 
   const [viewMode, setViewMode] = useState<'offline' | 'online'>(initialView);
+  const viewModeRef = useRef(viewMode);
+  viewModeRef.current = viewMode;
   const [mode, setMode] = useState<GameMode>('ai');
   const [difficulty, setDifficulty] = useState<AiDifficulty>('medium');
   const [arena, setArena] = useState<ArenaKey>('open');
@@ -297,48 +299,50 @@ export function PenFightModal({
       const frameDt = Math.min(CFG.MAX_FRAME_DT, Math.max(0, (ts - lastTs) / 1000));
       lastTs = ts;
 
-      const match = matchRef.current;
-      const prevPhase = match.phase;
-      const prevTurn = match.turn;
-      const prevRound = match.round;
+      if (viewModeRef.current !== 'online') {
+        const match = matchRef.current;
+        const prevPhase = match.phase;
+        const prevTurn = match.turn;
+        const prevRound = match.round;
 
-      if (match.phase !== 'menu' && match.phase !== 'match_end') {
-        const res = stepWithAccumulator(match, frameDt, accumulatorRef.current);
-        accumulatorRef.current = res.accumulator;
-        if (res.events.length > 0) {
-          handlePhysicsEvents(res.events);
-        }
-        if (match.phase !== prevPhase || match.turn !== prevTurn || match.round !== prevRound) {
-          syncHud();
-        }
-      }
-
-      updateVisualEffects(fxRef.current, frameDt);
-
-      const canvas = canvasRef.current;
-      const deskTexture = deskTextureRef.current;
-      if (canvas && deskTexture) {
-        let dragPreview: AimPreview | null = null;
-        const drag = dragRef.current;
-        if (drag.active && match.phase === 'aim') {
-          const pen = match.pens[drag.penIndex];
-          const gx = drag.grabWorld.x;
-          const gy = drag.grabWorld.y;
-          const dx = gx - drag.currentWorld.x;
-          const dy = gy - drag.currentWorld.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist >= CFG.MIN_FLICK_DIST) {
-            dragPreview = {
-              grabX: gx,
-              grabY: gy,
-              dirX: dx / dist,
-              dirY: dy / dist,
-              dragDist: Math.min(CFG.MAX_DRAG_DIST, dist),
-              pen,
-            };
+        if (match.phase !== 'menu' && match.phase !== 'match_end') {
+          const res = stepWithAccumulator(match, frameDt, accumulatorRef.current);
+          accumulatorRef.current = res.accumulator;
+          if (res.events.length > 0) {
+            handlePhysicsEvents(res.events);
+          }
+          if (match.phase !== prevPhase || match.turn !== prevTurn || match.round !== prevRound) {
+            syncHud();
           }
         }
-        renderPenFightFrame(canvas, deskTexture, match, fxRef.current, dragPreview);
+
+        updateVisualEffects(fxRef.current, frameDt);
+
+        const canvas = canvasRef.current;
+        const deskTexture = deskTextureRef.current;
+        if (canvas && deskTexture) {
+          let dragPreview: AimPreview | null = null;
+          const drag = dragRef.current;
+          if (drag.active && match.phase === 'aim') {
+            const pen = match.pens[drag.penIndex];
+            const gx = drag.grabWorld.x;
+            const gy = drag.grabWorld.y;
+            const dx = gx - drag.currentWorld.x;
+            const dy = gy - drag.currentWorld.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist >= CFG.MIN_FLICK_DIST) {
+              dragPreview = {
+                grabX: gx,
+                grabY: gy,
+                dirX: dx / dist,
+                dirY: dy / dist,
+                dragDist: Math.min(CFG.MAX_DRAG_DIST, dist),
+                pen,
+              };
+            }
+          }
+          renderPenFightFrame(canvas, deskTexture, match, fxRef.current, dragPreview);
+        }
       }
 
       rafId = window.requestAnimationFrame(tick);
