@@ -95,6 +95,21 @@ export const GAMES_CATALOG: readonly GameSummary[] = [
     featured: true,
   },
   {
+    id: 'ludo',
+    slug: 'ludo',
+    nameEn: 'Ludo',
+    nameBn: 'লুডু',
+    subtitleBn: 'ছক্কার ভাগ্য, নিরাপদ তারা ঘর আর গুটি কাটার রোমাঞ্চ',
+    descriptionBn:
+      'বাংলার ঘরে ঘরে জনপ্রিয় ৪ রঙের ক্লাসিক লুডু — ১ থেকে ৩টি এআই বটের সাথে অথবা এক ডিভাইসে ২ জন খেলুন।',
+    status: 'featured',
+    playersLabelBn: '২–৪ জন (১–৩ এআই / ২ জন)',
+    durationLabelBn: '৫–১৫ মিনিট',
+    categoryBn: 'পারিবারিক বোর্ড খেলা',
+    accent: 'marigold',
+    featured: true,
+  },
+  {
     id: 'gollachut',
     slug: 'gollachut',
     nameEn: 'Gollachut',
