@@ -17,7 +17,8 @@
     "build:web": "npm run build --workspace=@gram-bangla/web",
     "typecheck": "npm run typecheck --workspace=@gram-bangla/shared && npm run typecheck --workspace=@gram-bangla/server && npm run typecheck --workspace=@gram-bangla/web",
     "test:pen-fight": "npx tsx apps/web/src/games/pen-fight/physics/replay.test.ts",
-    "test:sholo-guti": "npx tsx apps/web/src/games/sholo-guti/sholoGuti.test.ts"
+    "test:sholo-guti": "npx tsx apps/web/src/games/sholo-guti/sholoGuti.test.ts",
+    "test:bagh-chal": "npx tsx apps/web/src/games/bagh-chal/baghChal.test.ts"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
