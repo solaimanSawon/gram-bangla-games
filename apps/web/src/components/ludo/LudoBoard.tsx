@@ -14,14 +14,43 @@ export interface AnimatingTokenOverride {
   playerIndex: number;
   tokenId: number;
   progress: number;
+  stepSeq: number;
+}
+
+export interface FlyingBackToken {
+  playerIndex: number;
+  color: LudoColor;
+  tokenId: number;
+  col: number;
+  row: number;
+  liftPx: number;
+}
+
+export interface BoardBurstEffect {
+  id: number;
+  col: number;
+  row: number;
+  kind: 'capture' | 'safe' | 'home' | 'six';
+}
+
+export interface BoardToastBanner {
+  id: number;
+  textBn: string;
+  tone: 'capture' | 'six' | 'safe' | 'home' | 'info';
 }
 
 interface LudoBoardProps {
   state: LudoState;
   legalTokenIds: ReadonlySet<number>;
+  dangerTokenKeys: ReadonlySet<string>;
   animatingToken: AnimatingTokenOverride | null;
+  flyingBackTokens: readonly FlyingBackToken[];
+  boardBurst: BoardBurstEffect | null;
+  boardToast: BoardToastBanner | null;
   interactive: boolean;
+  canSkipAnimation: boolean;
   onTokenClick: (tokenId: number) => void;
+  onSkipAnimation?: () => void;
 }
 
 const CELL = 40;
@@ -57,33 +86,46 @@ function getStackOffsets(count: number): Array<{ dx: number; dy: number }> {
   if (count <= 1) return [{ dx: 0, dy: 0 }];
   if (count === 2) {
     return [
-      { dx: -8.5, dy: 0 },
-      { dx: 8.5, dy: 0 },
+      { dx: -9, dy: 0 },
+      { dx: 9, dy: 0 },
     ];
   }
   if (count === 3) {
     return [
-      { dx: 0, dy: -8 },
-      { dx: -8.5, dy: 7 },
-      { dx: 8.5, dy: 7 },
+      { dx: 0, dy: -8.5 },
+      { dx: -9, dy: 7.5 },
+      { dx: 9, dy: 7.5 },
     ];
   }
   return [
-    { dx: -8, dy: -7.5 },
-    { dx: 8, dy: -7.5 },
-    { dx: -8, dy: 7.5 },
-    { dx: 8, dy: 7.5 },
+    { dx: -8.5, dy: -8 },
+    { dx: 8.5, dy: -8 },
+    { dx: -8.5, dy: 8 },
+    { dx: 8.5, dy: 8 },
   ];
 }
+
+const TOAST_STYLES: Record<BoardToastBanner['tone'], string> = {
+  capture: 'border-terracotta-500 bg-terracotta-700 text-white shadow-terracotta-700/40',
+  six: 'border-marigold-400 bg-marigold-500 text-paddy-950 shadow-marigold-500/40',
+  safe: 'border-marigold-300 bg-paddy-900 text-marigold-200 shadow-paddy-900/40',
+  home: 'border-paddy-400 bg-paddy-700 text-white shadow-paddy-700/40',
+  info: 'border-cream-200 bg-soil-900/90 text-cream-50 shadow-soil-900/30',
+};
 
 export function LudoBoard({
   state,
   legalTokenIds,
+  dangerTokenKeys,
   animatingToken,
+  flyingBackTokens,
+  boardBurst,
+  boardToast,
   interactive,
+  canSkipAnimation,
   onTokenClick,
+  onSkipAnimation,
 }: LudoBoardProps) {
-  // Collect all tokens with live coordinates (including animating step override)
   interface RenderedToken {
     playerIndex: number;
     color: LudoColor;
@@ -93,12 +135,26 @@ export function LudoBoard({
     row: number;
     isMovable: boolean;
     isAnimating: boolean;
+    isInDanger: boolean;
+    stepSeq: number;
   }
 
+  const flyingKeySet = new Set<string>(
+    flyingBackTokens.map((ft) => `${ft.playerIndex}:${ft.tokenId}`),
+  );
+
   const tokensByCell = new Map<string, RenderedToken[]>();
+  const movableSquares = new Map<
+    string,
+    { col: number; row: number; tokenId: number; isBase: boolean }
+  >();
 
   state.players.forEach((player, playerIndex) => {
     player.tokens.forEach((token) => {
+      const tokenKey = `${playerIndex}:${token.id}`;
+      // Hide stationary token while it is visibly flying back to base
+      if (flyingKeySet.has(tokenKey)) return;
+
       const isAnimating =
         animatingToken !== null &&
         animatingToken.playerIndex === playerIndex &&
@@ -110,7 +166,18 @@ export function LudoBoard({
         interactive &&
         playerIndex === state.turnIndex &&
         legalTokenIds.has(token.id) &&
-        animatingToken === null;
+        animatingToken === null &&
+        flyingBackTokens.length === 0;
+      const isInDanger = !isAnimating && dangerTokenKeys.has(tokenKey);
+
+      if (isMovable && !movableSquares.has(key)) {
+        movableSquares.set(key, {
+          col: coord.col,
+          row: coord.row,
+          tokenId: token.id,
+          isBase: progress < 0,
+        });
+      }
 
       const list = tokensByCell.get(key) ?? [];
       list.push({
@@ -122,14 +189,21 @@ export function LudoBoard({
         row: coord.row,
         isMovable,
         isAnimating,
+        isInDanger,
+        stepSeq: isAnimating ? animatingToken.stepSeq : 0,
       });
       tokensByCell.set(key, list);
     });
   });
 
-  // Render non-movable tokens first, then movable / animating tokens on top for effortless tapping
   const positionedTokens: Array<
-    RenderedToken & { cx: number; cy: number; stackRadius: number; ownStackCount: number; showCountBadge: boolean }
+    RenderedToken & {
+      cx: number;
+      cy: number;
+      stackRadius: number;
+      ownStackCount: number;
+      showCountBadge: boolean;
+    }
   > = [];
 
   for (const group of tokensByCell.values()) {
@@ -152,7 +226,7 @@ export function LudoBoard({
         ...item,
         cx: base.cx + off.dx,
         cy: base.cy + off.dy,
-        stackRadius: group.length > 1 ? 11.5 : 14.5,
+        stackRadius: group.length > 1 ? 12.6 : 15.8,
         ownStackCount: ownCount,
         showCountBadge: showBadge,
       });
@@ -164,11 +238,20 @@ export function LudoBoard({
     return prio(a) - prio(b);
   });
 
+  const handleSvgClick = () => {
+    if (canSkipAnimation && onSkipAnimation) {
+      onSkipAnimation();
+    }
+  };
+
   return (
-    <div className="mx-auto flex w-full max-w-[500px] items-center justify-center">
+    <div className="relative mx-auto flex w-full max-w-[min(97vw,540px)] items-center justify-center">
       <svg
         viewBox={`0 0 ${BOARD_SIZE} ${BOARD_SIZE}`}
-        className="max-h-[58vh] w-full touch-manipulation select-none rounded-2xl border-4 border-[#6e4720] bg-[#fcf9f2] shadow-xl sm:max-h-[62vh]"
+        onClick={handleSvgClick}
+        className={`aspect-square w-full touch-manipulation select-none rounded-2xl border-4 border-[#6e4720] bg-[#fcf9f2] shadow-xl sm:max-h-[64vh] ${
+          canSkipAnimation ? 'cursor-pointer' : ''
+        }`}
         role="img"
         aria-label="লুডু খেলার ১৫×১৫ স্ট্যান্ডার্ড বোর্ড"
       >
@@ -191,7 +274,6 @@ export function LudoBoard({
                 stroke="#574536"
                 strokeWidth="1.5"
               />
-              {/* Subtle highlight frame when it's this player's turn */}
               {isTurnColor && state.status === 'playing' && (
                 <rect
                   x={x + 4}
@@ -201,22 +283,20 @@ export function LudoBoard({
                   rx="14"
                   fill="none"
                   stroke="#fef08a"
-                  strokeWidth="4"
-                  opacity="0.9"
+                  strokeWidth="4.5"
+                  opacity="0.95"
                 />
               )}
-              {/* Inner cream yard card */}
               <rect
-                x={x + 26}
-                y={y + 26}
-                width={6 * CELL - 52}
-                height={6 * CELL - 52}
+                x={x + 24}
+                y={y + 24}
+                width={6 * CELL - 48}
+                height={6 * CELL - 48}
                 rx="18"
                 fill="#fcf9f2"
                 stroke={meta.dark}
                 strokeWidth="2.2"
               />
-              {/* 4 Circular token pads */}
               {[0, 1, 2, 3].map((slot) => {
                 const c = getTokenGridCoord(color, slot, -1);
                 const { cx, cy } = cellCenter(c.col, c.row);
@@ -225,11 +305,11 @@ export function LudoBoard({
                     key={slot}
                     cx={cx}
                     cy={cy}
-                    r="18"
+                    r="20"
                     fill={meta.softBg}
                     stroke={meta.fill}
                     strokeWidth="2.2"
-                    opacity={activePlayer ? 1 : 0.45}
+                    opacity={activePlayer ? 1 : 0.42}
                   />
                 );
               })}
@@ -262,7 +342,7 @@ export function LudoBoard({
               />
               {startColor && (
                 <g transform={`translate(${x + CELL / 2}, ${y + CELL / 2})`}>
-                  <path d={STAR_PATH} fill="#ffffff" fillOpacity="0.82" transform="scale(0.88)" />
+                  <path d={STAR_PATH} fill="#ffffff" fillOpacity="0.85" transform="scale(0.9)" />
                 </g>
               )}
               {isStar && (
@@ -272,7 +352,7 @@ export function LudoBoard({
                     fill="#f59e0b"
                     stroke="#92400e"
                     strokeWidth="1.2"
-                    transform="scale(0.95)"
+                    transform="scale(0.98)"
                   />
                 </g>
               )}
@@ -299,114 +379,352 @@ export function LudoBoard({
 
         {/* 4. Center 3x3 Home Triangles */}
         <g stroke="#574536" strokeWidth="1.5">
-          {/* Left = Red */}
           <polygon
             points={`${6 * CELL},${6 * CELL} ${6 * CELL},${9 * CELL} ${7.5 * CELL},${7.5 * CELL}`}
             fill={LUDO_COLOR_META.red.fill}
           />
-          {/* Top = Green */}
           <polygon
             points={`${6 * CELL},${6 * CELL} ${9 * CELL},${6 * CELL} ${7.5 * CELL},${7.5 * CELL}`}
             fill={LUDO_COLOR_META.green.fill}
           />
-          {/* Right = Yellow */}
           <polygon
             points={`${9 * CELL},${6 * CELL} ${9 * CELL},${9 * CELL} ${7.5 * CELL},${7.5 * CELL}`}
             fill={LUDO_COLOR_META.yellow.fill}
           />
-          {/* Bottom = Blue */}
           <polygon
             points={`${6 * CELL},${9 * CELL} ${9 * CELL},${9 * CELL} ${7.5 * CELL},${7.5 * CELL}`}
             fill={LUDO_COLOR_META.blue.fill}
           />
-          {/* Center ornament */}
-          <circle cx={7.5 * CELL} cy={7.5 * CELL} r="14" fill="#fcf9f2" stroke="#92400e" strokeWidth="2" />
+          <circle
+            cx={7.5 * CELL}
+            cy={7.5 * CELL}
+            r="15"
+            fill="#fcf9f2"
+            stroke="#92400e"
+            strokeWidth="2"
+          />
           <path
             d={STAR_PATH}
-            transform={`translate(${7.5 * CELL}, ${7.5 * CELL}) scale(0.9)`}
+            transform={`translate(${7.5 * CELL}, ${7.5 * CELL}) scale(0.95)`}
             fill="#f59e0b"
             stroke="#92400e"
             strokeWidth="1"
           />
         </g>
 
+        {/* 4.5. Full-Square Clickable Hit Zones for Movable Tokens (tap anywhere on the square!) */}
+        {Array.from(movableSquares.entries()).map(([key, sq]) => {
+          const { cx, cy } = cellCenter(sq.col, sq.row);
+          if (sq.isBase) {
+            return (
+              <circle
+                key={`mvsq-${key}`}
+                data-testid={`ludo-movable-cell-${sq.tokenId}`}
+                cx={cx}
+                cy={cy}
+                r="26"
+                fill="#fbbf24"
+                fillOpacity="0.22"
+                stroke="#f59e0b"
+                strokeWidth="2.5"
+                strokeDasharray="4 3"
+                className="cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTokenClick(sq.tokenId);
+                }}
+              />
+            );
+          }
+          return (
+            <rect
+              key={`mvsq-${key}`}
+              data-testid={`ludo-movable-cell-${sq.tokenId}`}
+              x={Math.floor(sq.col) * CELL}
+              y={Math.floor(sq.row) * CELL}
+              width={CELL}
+              height={CELL}
+              rx="4"
+              fill="#fbbf24"
+              fillOpacity="0.26"
+              stroke="#f59e0b"
+              strokeWidth="2.5"
+              className="cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                onTokenClick(sq.tokenId);
+              }}
+            />
+          );
+        })}
+
+        {/* 4.8. Celebration Sparkle Burst on Cell (capture / safe / home / six) */}
+        {boardBurst && (() => {
+          const { cx, cy } = cellCenter(boardBurst.col, boardBurst.row);
+          const stroke =
+            boardBurst.kind === 'capture'
+              ? '#ef4444'
+              : boardBurst.kind === 'home'
+                ? '#16a34a'
+                : '#f59e0b';
+          return (
+            <g
+              key={`burst-${boardBurst.id}`}
+              transform={`translate(${cx}, ${cy})`}
+              pointerEvents="none"
+            >
+              <circle
+                cx="0"
+                cy="0"
+                r="22"
+                fill={stroke}
+                fillOpacity="0.22"
+                stroke={stroke}
+                strokeWidth="3"
+                className="ludo-pulse-ring"
+              />
+              <path
+                d={STAR_PATH}
+                fill="#fef08a"
+                stroke={stroke}
+                strokeWidth="1.2"
+                transform="scale(1.55)"
+                opacity="0.85"
+              />
+            </g>
+          );
+        })()}
+
         {/* 5. All Active Player Tokens */}
         {positionedTokens.map((t) => {
           const meta = LUDO_COLOR_META[t.color];
-          const r = t.isMovable ? t.stackRadius + 1.5 : t.stackRadius;
+          const r = t.isMovable ? t.stackRadius + 1.4 : t.stackRadius;
           return (
             <g
               key={`tok-${t.playerIndex}-${t.tokenId}`}
               data-testid={`ludo-token-${t.color}-${t.tokenId}`}
               data-movable={t.isMovable ? 'true' : 'false'}
+              data-danger={t.isInDanger ? 'true' : 'false'}
               data-progress={t.progress}
-              onClick={() => {
-                if (t.isMovable) onTokenClick(t.tokenId);
+              onClick={(e) => {
+                if (t.isMovable) {
+                  e.stopPropagation();
+                  onTokenClick(t.tokenId);
+                }
               }}
               className={t.isMovable ? 'cursor-pointer' : 'cursor-default'}
             >
-              {/* Movable pulsing halo */}
-              {t.isMovable && (
+              <g
+                key={t.isAnimating ? `hop-${t.stepSeq}` : 'rest'}
+                className={t.isAnimating ? 'ludo-token-hop' : undefined}
+              >
+                {/* Animated pulsing ring for movable tokens */}
+                {t.isMovable && (
+                  <>
+                    <circle
+                      cx={t.cx}
+                      cy={t.cy}
+                      r={r + 8}
+                      fill="none"
+                      stroke="#f59e0b"
+                      strokeWidth="3.2"
+                      className="ludo-pulse-ring"
+                    />
+                    <circle
+                      cx={t.cx}
+                      cy={t.cy}
+                      r={r + 4.5}
+                      fill="#fbbf24"
+                      fillOpacity="0.34"
+                      stroke="#fef08a"
+                      strokeWidth="2.4"
+                    />
+                  </>
+                )}
+
+                {/* Subtle danger warning halo (easy/medium only, off on hard) */}
+                {t.isInDanger && (
+                  <circle
+                    cx={t.cx}
+                    cy={t.cy}
+                    r={r + 4}
+                    fill="none"
+                    stroke="#ea580c"
+                    strokeWidth="2.2"
+                    strokeDasharray="3.5 2.5"
+                    opacity="0.92"
+                    pointerEvents="none"
+                  />
+                )}
+
+                {/* Drop shadow */}
+                <ellipse
+                  cx={t.cx + 1.5}
+                  cy={t.cy + 3.8}
+                  rx={r}
+                  ry={r * 0.85}
+                  fill="#1f130d"
+                  opacity="0.36"
+                />
+
+                {/* Pawn base disc */}
                 <circle
                   cx={t.cx}
                   cy={t.cy}
-                  r={r + 6}
-                  fill="#fbbf24"
-                  fillOpacity="0.38"
-                  stroke="#fef08a"
-                  strokeWidth="3"
+                  r={r}
+                  fill={meta.fill}
+                  stroke="#ffffff"
+                  strokeWidth="2.6"
                 />
-              )}
+                {/* Inner raised bead */}
+                <circle
+                  cx={t.cx}
+                  cy={t.cy - 1}
+                  r={r * 0.56}
+                  fill={meta.light}
+                  stroke={meta.dark}
+                  strokeWidth="1.2"
+                />
+                {/* Gloss highlight */}
+                <circle
+                  cx={t.cx - r * 0.25}
+                  cy={t.cy - r * 0.28}
+                  r={r * 0.22}
+                  fill="#ffffff"
+                  opacity="0.7"
+                />
 
-              {/* Drop shadow */}
-              <ellipse cx={t.cx + 1.5} cy={t.cy + 3.5} rx={r} ry={r * 0.85} fill="#1f130d" opacity="0.36" />
+                {/* Danger mini warning badge (!) */}
+                {t.isInDanger && (
+                  <g
+                    transform={`translate(${t.cx - r * 0.78}, ${t.cy - r * 0.78})`}
+                    pointerEvents="none"
+                  >
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="7"
+                      fill="#fff7ed"
+                      stroke="#dc2626"
+                      strokeWidth="1.6"
+                    />
+                    <text
+                      x="0"
+                      y="0.5"
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="#b91c1c"
+                      fontSize="10"
+                      fontWeight="800"
+                    >
+                      !
+                    </text>
+                  </g>
+                )}
 
-              {/* Pawn base disc */}
+                {/* Count badge when multiple own tokens share one square */}
+                {t.showCountBadge && (
+                  <g transform={`translate(${t.cx + 10.5}, ${t.cy - 10.5})`} pointerEvents="none">
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="9"
+                      fill="#1f130d"
+                      stroke="#fef3c7"
+                      strokeWidth="1.5"
+                    />
+                    <text
+                      x="0"
+                      y="0.5"
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="#fef08a"
+                      fontSize="10.5"
+                      fontWeight="700"
+                      fontFamily="Hind Siliguri, sans-serif"
+                    >
+                      {toBanglaDigits(t.ownStackCount)}
+                    </text>
+                  </g>
+                )}
+
+                {/* Generous touch target for movable tokens */}
+                {t.isMovable && <circle cx={t.cx} cy={t.cy} r={r + 12} fill="transparent" />}
+              </g>
+            </g>
+          );
+        })}
+
+        {/* 6. Captured Tokens Flying Back to Base */}
+        {flyingBackTokens.map((ft) => {
+          const meta = LUDO_COLOR_META[ft.color];
+          const { cx, cy } = cellCenter(ft.col, ft.row);
+          const drawY = cy - ft.liftPx;
+          return (
+            <g
+              key={`fly-${ft.playerIndex}-${ft.tokenId}`}
+              data-testid={`ludo-flying-token-${ft.color}-${ft.tokenId}`}
+              pointerEvents="none"
+            >
+              {/* Ground shadow stretches below flying token */}
+              <ellipse
+                cx={cx}
+                cy={cy + 4}
+                rx={12}
+                ry={7}
+                fill="#1f130d"
+                opacity="0.26"
+              />
+              {/* Trail halo */}
               <circle
-                cx={t.cx}
-                cy={t.cy}
-                r={r}
+                cx={cx}
+                cy={drawY}
+                r="20"
+                fill="#ef4444"
+                fillOpacity="0.24"
+                stroke="#fef08a"
+                strokeWidth="2"
+              />
+              <circle
+                cx={cx}
+                cy={drawY}
+                r="16.5"
                 fill={meta.fill}
                 stroke="#ffffff"
-                strokeWidth="2.4"
+                strokeWidth="2.8"
               />
-              {/* Inner raised bead */}
               <circle
-                cx={t.cx}
-                cy={t.cy - 1}
-                r={r * 0.56}
+                cx={cx}
+                cy={drawY - 1}
+                r="9"
                 fill={meta.light}
                 stroke={meta.dark}
                 strokeWidth="1.2"
               />
-              {/* Gloss highlight */}
-              <circle cx={t.cx - r * 0.25} cy={t.cy - r * 0.28} r={r * 0.22} fill="#ffffff" opacity="0.65" />
-
-              {/* Count badge when multiple own tokens share one square */}
-              {t.showCountBadge && (
-                <g transform={`translate(${t.cx + 10}, ${t.cy - 10})`} pointerEvents="none">
-                  <circle cx="0" cy="0" r="8.5" fill="#1f130d" stroke="#fef3c7" strokeWidth="1.4" />
-                  <text
-                    x="0"
-                    y="0.5"
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fill="#fef08a"
-                    fontSize="10"
-                    fontWeight="700"
-                    fontFamily="Hind Siliguri, sans-serif"
-                  >
-                    {toBanglaDigits(t.ownStackCount)}
-                  </text>
-                </g>
-              )}
-
-              {/* Generous mobile touch area for movable tokens */}
-              {t.isMovable && <circle cx={t.cx} cy={t.cy} r={r + 10} fill="transparent" />}
             </g>
           );
         })}
       </svg>
+
+      {/* Brief Floating Bangla Event Banner ("কাটা পড়ল!", "ছক্কা!", etc.) */}
+      {boardToast && (
+        <div
+          key={boardToast.id}
+          data-testid="ludo-event-toast"
+          className={`ludo-toast-pop pointer-events-none absolute top-4 left-1/2 z-10 whitespace-nowrap rounded-full border-2 px-4 py-1.5 font-display text-sm font-extrabold shadow-lg sm:text-base ${
+            TOAST_STYLES[boardToast.tone]
+          }`}
+        >
+          {boardToast.textBn}
+        </div>
+      )}
+
+      {/* Subtle Tap-to-Skip Hint during animations */}
+      {canSkipAnimation && (
+        <div className="pointer-events-none absolute right-2 bottom-2 rounded-full bg-soil-900/70 px-2.5 py-0.5 text-[10px] font-bold text-cream-50">
+          ট্যাপ করে স্কিপ করুন
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import {
   CLOCKWISE_COLORS,
   HOME_PROGRESS,
+  LAST_MAIN_TRACK_PROGRESS,
   LUDO_COLOR_META,
+  MAIN_TRACK_LENGTH,
   getGlobalTrackIndex,
   getStepProgressPath,
   isSafeTrackIndex,
@@ -79,6 +81,8 @@ export function computeRankings(players: readonly LudoPlayer[]): LudoRanking[] {
   }));
 }
 
+const AI_NUM_BN = ['০', '১', '২', '৩', '৪'] as const;
+
 export function createLudoState(config: LudoConfig): LudoState {
   const colors = selectPlayerColors(config.mode, config.humanColor);
   const players: LudoPlayer[] = colors.map((color, idx) => {
@@ -97,7 +101,7 @@ export function createLudoState(config: LudoConfig): LudoState {
     const isAi = idx > 0;
     return {
       color,
-      nameBn: isAi ? `এআই ${idx} (${colorName})` : `আপনি (${colorName})`,
+      nameBn: isAi ? `এআই ${AI_NUM_BN[idx] ?? idx} (${colorName})` : `আপনি (${colorName})`,
       isAi,
       tokens: makeFreshTokens(),
       captures: 0,
@@ -322,4 +326,44 @@ export function applyTokenMove(state: LudoState, tokenId: number): LudoState {
     moveCount: state.moveCount + 1,
     lastMove: moveRecord,
   };
+}
+
+/**
+ * Returns keys (`"${playerIndex}:${tokenId}"`) for all main-track tokens that are
+ * currently vulnerable (not on a safe square and an opponent token is 1..6 squares behind
+ * on the main track without turning into its home column first).
+ */
+export function getDangerTokenKeys(state: LudoState): Set<string> {
+  const danger = new Set<string>();
+  if (state.status !== 'playing') return danger;
+
+  for (let pIdx = 0; pIdx < state.players.length; pIdx++) {
+    const player = state.players[pIdx];
+    for (const token of player.tokens) {
+      const myTrack = getGlobalTrackIndex(player.color, token.progress);
+      if (myTrack === null || isSafeTrackIndex(myTrack)) continue;
+
+      let threatened = false;
+      for (let oppIdx = 0; oppIdx < state.players.length; oppIdx++) {
+        if (oppIdx === pIdx) continue;
+        const opp = state.players[oppIdx];
+        for (const oppToken of opp.tokens) {
+          const oppTrack = getGlobalTrackIndex(opp.color, oppToken.progress);
+          if (oppTrack === null) continue;
+          const dist = (myTrack - oppTrack + MAIN_TRACK_LENGTH) % MAIN_TRACK_LENGTH;
+          if (dist >= 1 && dist <= 6 && oppToken.progress + dist <= LAST_MAIN_TRACK_PROGRESS) {
+            threatened = true;
+            break;
+          }
+        }
+        if (threatened) break;
+      }
+
+      if (threatened) {
+        danger.add(`${pIdx}:${token.id}`);
+      }
+    }
+  }
+
+  return danger;
 }

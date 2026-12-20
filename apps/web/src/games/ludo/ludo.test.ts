@@ -8,7 +8,13 @@ import {
   START_TRACK_INDEX,
   getGlobalTrackIndex,
 } from './board';
-import { applyTokenMove, createLudoState, getLegalTokenIds, rollDice } from './rules';
+import {
+  applyTokenMove,
+  createLudoState,
+  getDangerTokenKeys,
+  getLegalTokenIds,
+  rollDice,
+} from './rules';
 
 // =========================================================================
 // 1. Board path integrity: 52 unique main track squares + 8 safe squares
@@ -195,7 +201,23 @@ assert.equal(START_TRACK_INDEX.blue, 39);
   assert.equal(run1.status, 'finished', 'Full 4-player match must finish cleanly');
   assert.deepEqual(run1, run2, 'Same seed must produce identical dice sequence and final match outcome');
 
+  // =========================================================================
+  // 8. Danger detection (opponent within 6 behind on non-safe track square)
+  // =========================================================================
+  {
+    const st = createLudoState({ mode: 'ai_1', humanColor: 'red', difficulty: 'medium', seed: 777 });
+    // Red token 0 at progress 30 -> global track 30 (not safe). Yellow starts at 26.
+    // Yellow token 0 at progress 1 -> global track 27 (3 squares behind Red 30).
+    st.players[0].tokens[0].progress = 30;
+    st.players[1].tokens[0].progress = 1;
+    // Red token 1 at progress 8 -> global track 8 (star safe square) with Yellow behind it
+    st.players[0].tokens[1].progress = 8;
+    const danger = getDangerTokenKeys(st);
+    assert.equal(danger.has('0:0'), true, 'Vulnerable token within 6 squares ahead of opponent must be flagged');
+    assert.equal(danger.has('0:1'), false, 'Token on safe star square must not be flagged as in danger');
+  }
+
   console.log(
-    `LUDO_UNIT_TESTS_PASSED (7/7 suites) | Full 4P seeded match finished in ${run1.moveCount} moves (winner idx=${run1.winnerIndex})`,
+    `LUDO_UNIT_TESTS_PASSED (8/8 suites) | Full 4P seeded match finished in ${run1.moveCount} moves (winner idx=${run1.winnerIndex})`,
   );
 }
