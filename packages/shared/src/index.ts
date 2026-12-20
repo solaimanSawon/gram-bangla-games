@@ -80,6 +80,21 @@ export const GAMES_CATALOG: readonly GameSummary[] = [
     featured: true,
   },
   {
+    id: 'bagh-chal',
+    slug: 'bagh-chal',
+    nameEn: 'Bagh-Chal (Tigers & Goats)',
+    nameBn: 'বাঘ-ছাগল',
+    subtitleBn: '৪ বাঘের শিকার বনাম ২০ ছাগলের ঘেরাওয়ের অপ্রতিসম লড়াই',
+    descriptionBn:
+      '৫×৫ ঐতিহ্যবাহী বোর্ডে ৪টি বাঘ ও ২০টি ছাগলের বুদ্ধিদীপ্ত খেলা — বাঘ বা ছাগল হয়ে এআই-এর সাথে অথবা এক ডিভাইসে ২ জন খেলুন।',
+    status: 'featured',
+    playersLabelBn: '১–২ জন (এআই / ২ জন)',
+    durationLabelBn: '৫–১৫ মিনিট',
+    categoryBn: 'কৌশলগত বোর্ড খেলা',
+    accent: 'paddy',
+    featured: true,
+  },
+  {
     id: 'gollachut',
     slug: 'gollachut',
     nameEn: 'Gollachut',

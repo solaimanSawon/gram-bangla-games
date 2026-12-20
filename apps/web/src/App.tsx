@@ -6,12 +6,14 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { PhaserStageModal } from './components/PhaserStageModal';
+import { BaghChalCard } from './components/bagh-chal/BaghChalCard';
+import { BaghChalModal } from './components/bagh-chal/BaghChalModal';
 import { PenFightCard } from './components/pen-fight/PenFightCard';
 import { PenFightModal } from './components/pen-fight/PenFightModal';
 import { SholoGutiCard } from './components/sholo-guti/SholoGutiCard';
 import { SholoGutiModal } from './components/sholo-guti/SholoGutiModal';
 
-type ActiveGameModal = 'seven-stones' | 'pen-fight' | 'sholo-guti' | null;
+type ActiveGameModal = 'seven-stones' | 'pen-fight' | 'sholo-guti' | 'bagh-chal' | null;
 
 function readInitialRoomCodeFromUrl(): string | undefined {
   if (typeof window === 'undefined') return undefined;
@@ -38,6 +40,8 @@ export function App() {
     GAMES_CATALOG.find((game) => game.id === 'pen-fight') ?? GAMES_CATALOG[1];
   const sholoGutiGame =
     GAMES_CATALOG.find((game) => game.id === 'sholo-guti') ?? GAMES_CATALOG[2];
+  const baghChalGame =
+    GAMES_CATALOG.find((game) => game.id === 'bagh-chal') ?? GAMES_CATALOG[3];
   const comingSoonGames = GAMES_CATALOG.filter(
     (game) => game.status === 'coming_soon',
   );
@@ -71,11 +75,11 @@ export function App() {
               </h2>
             </div>
             <p className="text-sm text-soil-500">
-              সাতচাড়া, কলম টোক্কা ও ১৬ গুটি — মোবাইল ও ডেস্কটপে সরাসরি খেলুন
+              সাতচাড়া, কলম টোক্কা, ১৬ গুটি ও বাঘ-ছাগল — মোবাইল ও ডেস্কটপে সরাসরি খেলুন
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <FeaturedGameCard
               game={sevenStonesGame}
               onPlayNow={() => setActiveModal('seven-stones')}
@@ -88,6 +92,10 @@ export function App() {
             <SholoGutiCard
               game={sholoGutiGame}
               onPlayNow={() => setActiveModal('sholo-guti')}
+            />
+            <BaghChalCard
+              game={baghChalGame}
+              onPlayNow={() => setActiveModal('bagh-chal')}
             />
           </div>
         </section>
@@ -111,6 +119,11 @@ export function App() {
 
       <SholoGutiModal
         isOpen={activeModal === 'sholo-guti'}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <BaghChalModal
+        isOpen={activeModal === 'bagh-chal'}
         onClose={() => setActiveModal(null)}
       />
     </div>
