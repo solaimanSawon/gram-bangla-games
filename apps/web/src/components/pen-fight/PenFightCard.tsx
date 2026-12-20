@@ -3,9 +3,10 @@ import type { GameSummary } from '@gram-bangla/shared';
 interface PenFightCardProps {
   game: GameSummary;
   onPlayNow: () => void;
+  onPlayOnline: () => void;
 }
 
-export function PenFightCard({ game, onPlayNow }: PenFightCardProps) {
+export function PenFightCard({ game, onPlayNow, onPlayOnline }: PenFightCardProps) {
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-cream-200 bg-white shadow-lg shadow-soil-900/5">
       {/* Illustrated School Desk Pen Fight Artwork */}
@@ -156,16 +157,25 @@ export function PenFightCard({ game, onPlayNow }: PenFightCardProps) {
         </div>
 
         <div className="mt-5 flex flex-col gap-2.5 border-t border-cream-200/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            type="button"
-            onClick={onPlayNow}
-            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-paddy-800 to-paddy-700 px-6 py-3 text-sm font-bold text-white shadow-md shadow-paddy-900/20 transition hover:from-paddy-900 hover:to-paddy-800 active:scale-[0.99] sm:text-base"
-          >
-            <span>▶ এখনই খেলুন</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onPlayNow}
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-paddy-800 to-paddy-700 px-5 py-3 text-sm font-bold text-white shadow-md shadow-paddy-900/20 transition hover:from-paddy-900 hover:to-paddy-800 active:scale-[0.99]"
+            >
+              <span>▶ এখনই খেলুন</span>
+            </button>
+            <button
+              type="button"
+              onClick={onPlayOnline}
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-paddy-600/40 bg-paddy-50 px-4 py-3 text-sm font-bold text-paddy-900 transition hover:bg-paddy-100 active:scale-[0.99]"
+            >
+              <span>🌐 অনলাইনে খেলুন</span>
+            </button>
+          </div>
 
           <p className="text-center text-xs text-soil-500 sm:text-right">
-            এআই বনাম • ২ জন (একই ডিভাইস)
+            এআই • ২ জন • অনলাইন লবি
           </p>
         </div>
       </div>

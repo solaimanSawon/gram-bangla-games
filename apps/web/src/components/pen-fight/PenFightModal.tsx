@@ -27,10 +27,13 @@ import {
   type AimPreview,
 } from '../../games/pen-fight/renderer';
 import { PenFightHud, type PenFightHudData } from './PenFightHud';
+import { PenFightOnlineView } from './PenFightOnlineView';
 import { PenFightStartOverlay, PenFightVictoryOverlay } from './PenFightOverlays';
 
 interface PenFightModalProps {
   isOpen: boolean;
+  initialView?: 'offline' | 'online';
+  initialRoomCode?: string;
   onClose: () => void;
 }
 
@@ -72,13 +75,19 @@ function extractHud(match: MatchState): PenFightHudData {
   };
 }
 
-export function PenFightModal({ isOpen, onClose }: PenFightModalProps) {
+export function PenFightModal({
+  isOpen,
+  initialView = 'offline',
+  initialRoomCode,
+  onClose,
+}: PenFightModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const deskTextureRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<PenFightAudio>(new PenFightAudio());
   const fxRef = useRef(createVisualEffects());
   const accumulatorRef = useRef(0);
 
+  const [viewMode, setViewMode] = useState<'offline' | 'online'>(initialView);
   const [mode, setMode] = useState<GameMode>('ai');
   const [difficulty, setDifficulty] = useState<AiDifficulty>('medium');
   const [arena, setArena] = useState<ArenaKey>('open');
@@ -267,6 +276,8 @@ export function PenFightModal({ isOpen, onClose }: PenFightModalProps) {
     if (!deskTextureRef.current) {
       deskTextureRef.current = buildDeskTexture();
     }
+
+    setViewMode(initialView);
 
     // Reset to start menu cleanly whenever modal opens
     startNewMatch({ inMenu: true });
@@ -497,31 +508,44 @@ export function PenFightModal({ isOpen, onClose }: PenFightModalProps) {
               কলম টোক্কা (Pen Fight)
             </h3>
             <p className="text-[11px] text-soil-500 sm:text-xs">
-              একই ডিভাইসে এআই বনাম অথবা ২ জনের লোকাল লড়াই
+              {viewMode === 'online'
+                ? 'অনলাইন রুম ও লবি • কোড শেয়ার করে বন্ধুর সাথে যুক্ত হোন'
+                : 'একই ডিভাইসে এআই বনাম অথবা ২ জনের লোকাল লড়াই'}
             </p>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={handleSoundToggle}
-              className={`cursor-pointer rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
-                soundEnabled
-                  ? 'border-paddy-600 bg-paddy-100 text-paddy-950'
-                  : 'border-cream-200 bg-cream-50 text-soil-500'
-              }`}
-              title={soundEnabled ? 'সাউন্ড বন্ধ করুন' : 'সাউন্ড চালু করুন'}
-            >
-              {soundEnabled ? '🔊 সাউন্ড' : '🔇 মিউট'}
-            </button>
-            <button
-              type="button"
-              onClick={() => startNewMatch({ inMenu: false })}
-              className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 transition hover:border-paddy-500 hover:bg-paddy-50 sm:text-sm"
-              title="নতুন ম্যাচ শুরু করুন"
-            >
-              ↻ রিস্টার্ট
-            </button>
+            {viewMode === 'offline' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('online')}
+                  className="cursor-pointer rounded-xl border border-paddy-600/40 bg-paddy-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 transition hover:bg-paddy-100"
+                >
+                  🌐 অনলাইনে খেলুন
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSoundToggle}
+                  className={`cursor-pointer rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
+                    soundEnabled
+                      ? 'border-paddy-600 bg-paddy-100 text-paddy-950'
+                      : 'border-cream-200 bg-cream-50 text-soil-500'
+                  }`}
+                  title={soundEnabled ? 'সাউন্ড বন্ধ করুন' : 'সাউন্ড চালু করুন'}
+                >
+                  {soundEnabled ? '🔊 সাউন্ড' : '🔇 মিউট'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startNewMatch({ inMenu: false })}
+                  className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 transition hover:border-paddy-500 hover:bg-paddy-50 sm:text-sm"
+                  title="নতুন ম্যাচ শুরু করুন"
+                >
+                  ↻ রিস্টার্ট
+                </button>
+              </>
+            ) : null}
             <button
               type="button"
               onClick={onClose}
@@ -532,7 +556,17 @@ export function PenFightModal({ isOpen, onClose }: PenFightModalProps) {
           </div>
         </div>
 
-        {/* Playable Stage Body */}
+        {viewMode === 'online' ? (
+          <PenFightOnlineView
+            initialRoomCode={initialRoomCode}
+            onBackToOffline={() => {
+              setViewMode('offline');
+              startNewMatch({ inMenu: true });
+            }}
+            onBackHome={onClose}
+          />
+        ) : (
+        /* Playable Stage Body */
         <div className="space-y-2.5 p-3 sm:p-4">
           <PenFightHud hud={hud} />
 
@@ -598,6 +632,7 @@ export function PenFightModal({ isOpen, onClose }: PenFightModalProps) {
                 }}
                 onEraserToggle={handleEraserToggle}
                 onStart={() => startNewMatch({ inMenu: false })}
+                onOpenOnline={() => setViewMode('online')}
               />
             )}
 
@@ -724,6 +759,7 @@ export function PenFightModal({ isOpen, onClose }: PenFightModalProps) {
             চেপে পিছনে টানুন ও ছেড়ে টোক্কা দিন। কলমের প্রান্তে ধরে টানলে ঘূর্ণন (স্পিন) হবে।
           </p>
         </div>
+        )}
       </div>
     </div>
   );

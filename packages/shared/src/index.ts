@@ -1,3 +1,5 @@
+export * from './penFightLobby.js';
+
 export type GameStatus = 'featured' | 'coming_soon';
 
 export interface HealthResponse {

@@ -23,6 +23,7 @@ interface StartMenuOverlayProps {
   onWinScoreChange: (winScore: number) => void;
   onEraserToggle: () => void;
   onStart: () => void;
+  onOpenOnline: () => void;
 }
 
 export function PenFightStartOverlay({
@@ -39,6 +40,7 @@ export function PenFightStartOverlay({
   onWinScoreChange,
   onEraserToggle,
   onStart,
+  onOpenOnline,
 }: StartMenuOverlayProps) {
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-soil-900/80 p-3 backdrop-blur-xs sm:p-4">
@@ -188,13 +190,22 @@ export function PenFightStartOverlay({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onStart}
-          className="mt-5 w-full cursor-pointer rounded-2xl bg-gradient-to-r from-paddy-800 to-paddy-700 py-3 font-display text-lg font-extrabold text-white shadow-md transition hover:from-paddy-900 hover:to-paddy-800 active:scale-[0.99]"
-        >
-          ▶ খেলা শুরু করুন
-        </button>
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={onStart}
+            className="flex-1 cursor-pointer rounded-2xl bg-gradient-to-r from-paddy-800 to-paddy-700 py-3 font-display text-lg font-extrabold text-white shadow-md transition hover:from-paddy-900 hover:to-paddy-800 active:scale-[0.99]"
+          >
+            ▶ খেলা শুরু করুন
+          </button>
+          <button
+            type="button"
+            onClick={onOpenOnline}
+            className="cursor-pointer rounded-2xl border border-paddy-600/40 bg-paddy-50 px-4 py-3 text-sm font-bold text-paddy-900 transition hover:bg-paddy-100"
+          >
+            🌐 অনলাইনে খেলুন
+          </button>
+        </div>
       </div>
     </div>
   );

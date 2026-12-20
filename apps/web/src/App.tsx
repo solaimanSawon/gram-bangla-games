@@ -11,8 +11,24 @@ import { PenFightModal } from './components/pen-fight/PenFightModal';
 
 type ActiveGameModal = 'seven-stones' | 'pen-fight' | null;
 
+function readInitialRoomCodeFromUrl(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const raw = new URLSearchParams(window.location.search).get('room');
+  if (!raw) return undefined;
+  const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
 export function App() {
-  const [activeModal, setActiveModal] = useState<ActiveGameModal>(null);
+  const initialRoomCode = readInitialRoomCodeFromUrl();
+
+  const [activeModal, setActiveModal] = useState<ActiveGameModal>(
+    initialRoomCode ? 'pen-fight' : null,
+  );
+  const [penFightView, setPenFightView] = useState<'offline' | 'online'>(
+    initialRoomCode ? 'online' : 'offline',
+  );
+  const [prefilledRoomCode, setPrefilledRoomCode] = useState<string | undefined>(initialRoomCode);
 
   const sevenStonesGame =
     GAMES_CATALOG.find((game) => game.id === 'seven-stones') ?? GAMES_CATALOG[0];
@@ -21,6 +37,14 @@ export function App() {
   const comingSoonGames = GAMES_CATALOG.filter(
     (game) => game.status === 'coming_soon',
   );
+
+  const openPenFight = (view: 'offline' | 'online') => {
+    setPenFightView(view);
+    if (view === 'offline') {
+      setPrefilledRoomCode(undefined);
+    }
+    setActiveModal('pen-fight');
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-cream-50 text-soil-900">
@@ -54,7 +78,8 @@ export function App() {
             />
             <PenFightCard
               game={penFightGame}
-              onPlayNow={() => setActiveModal('pen-fight')}
+              onPlayNow={() => openPenFight('offline')}
+              onPlayOnline={() => openPenFight('online')}
             />
           </div>
         </section>
@@ -71,6 +96,8 @@ export function App() {
 
       <PenFightModal
         isOpen={activeModal === 'pen-fight'}
+        initialView={penFightView}
+        initialRoomCode={prefilledRoomCode}
         onClose={() => setActiveModal(null)}
       />
     </div>
