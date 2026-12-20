@@ -31,14 +31,14 @@ export const PEN_FIGHT_CONFIG = {
   LOGICAL_W: 1040,
   LOGICAL_H: 600,
 
-  // Laminated school desk play surface
+  // Laminated school desk play surface (outer dark margin is decoration only)
   DESK: {
     x: 60,
     y: 40,
     w: 920,
     h: 520,
     radius: 16,
-    lipZone: 28,
+    lipZone: 18,
   },
 
   // Pen physical dimensions
@@ -52,13 +52,13 @@ export const PEN_FIGHT_CONFIG = {
   SUBSTEPS: 4,
   MAX_FRAME_DT: 0.05,
 
-  // Default balance tuning (kept out of normal user UI; dev-only drawer may adjust)
+  // Default balance tuning (kept out of normal user UI)
   DEFAULT_TUNE: {
     flickScale: 1.0,
     frictionScale: 1.0,
-    knockbackCap: 430,
+    knockbackCap: 980,
     edgeSaves: 1,
-    restitution: 0.52,
+    restitution: 0.8,
   } satisfies BalanceTune,
 
   // Arena presets
@@ -76,17 +76,17 @@ export const PEN_FIGHT_CONFIG = {
       labelBn: 'রেল গার্ড',
       flickMult: 1.02,
       fricMult: 0.96,
-      kbMult: 1.06,
-      bounceMult: 1.04,
+      kbMult: 1.04,
+      bounceMult: 1.02,
       savesOverride: null,
       rails: true,
     },
     quick: {
       labelBn: 'দ্রুত ক্লাসিক',
-      flickMult: 1.38,
-      fricMult: 0.72,
-      kbMult: 1.65,
-      bounceMult: 1.32,
+      flickMult: 1.18,
+      fricMult: 0.84,
+      kbMult: 1.2,
+      bounceMult: 1.08,
       savesOverride: 0,
       rails: false,
     },
@@ -98,22 +98,22 @@ export const PEN_FIGHT_CONFIG = {
       labelBn: 'মাঝারি',
       mass: 1.0,
       dragScale: 1.0,
-      linearDamp: 2.35,
-      angularDamp: 3.15,
+      linearDamp: 1.05,
+      angularDamp: 2.0,
     },
     heavy: {
       labelBn: 'ভারী',
       mass: 1.42,
-      dragScale: 0.93,
-      linearDamp: 2.0,
-      angularDamp: 2.65,
+      dragScale: 0.94,
+      linearDamp: 0.92,
+      angularDamp: 1.75,
     },
     light: {
       labelBn: 'হালকা',
       mass: 0.76,
-      dragScale: 1.09,
-      linearDamp: 2.75,
-      angularDamp: 3.55,
+      dragScale: 1.08,
+      linearDamp: 1.22,
+      angularDamp: 2.25,
     },
   } satisfies Record<PenStyleKey, PenStylePreset>,
 
@@ -127,11 +127,22 @@ export const PEN_FIGHT_CONFIG = {
   // Slingshot & motion thresholds
   MAX_DRAG_DIST: 145,
   MIN_FLICK_DIST: 12,
-  MAX_FLICK_SPEED: 740,
-  MAX_SPEED: 880,
-  LIP_FRICTION_MULT: 1.48,
-  TANGENTIAL_FRICTION_MU: 0.25,
-  PEN_COLLISION_CORRECTION: 0.72,
+  POWER_CURVE_EXP: 1.35,
+  MAX_FLICK_SPEED: 1100,
+  MAX_SPEED: 1280,
+  LIP_FRICTION_MULT: 1.15,
+  TANGENTIAL_FRICTION_MU: 0.12,
+  PEN_COLLISION_CORRECTION: 1.02,
+  PEN_SEPARATION_SLOP: 0.5,
+  PEN_SOLVER_ITERATIONS: 2,
+
+  // Edge-catch save triggers ONLY on the desk lip before crossing AND only at low speed
+  EDGE_SAVE_BAND: 12,
+  EDGE_SAVE_PAD: 14,
+  EDGE_SAVE_MAX_SPEED: 240,
+  EDGE_SAVE_REBOUND: -0.22,
+  FALL_MAX_DRIFT_SPEED: 75,
+  FALL_DRIFT_DAMP: 4.5,
 
   REST_LINEAR_EPS: 8.5,
   REST_ANGULAR_EPS: 0.16,
@@ -144,13 +155,13 @@ export const PEN_FIGHT_CONFIG = {
   ERASER: {
     w: 74,
     h: 36,
-    restitution: 0.68,
+    restitution: 0.72,
   },
 
   // Wooden ruler bumpers for Rail Guard arena
   RAIL_THICKNESS: 14,
   RAIL_SEGMENT_W: 440,
-  RAIL_RESTITUTION: 0.72,
+  RAIL_RESTITUTION: 0.78,
 
   // Sound event rate-limit cooldowns inside physics ticks
   EVENT_COOLDOWN_PEN: 0.055,

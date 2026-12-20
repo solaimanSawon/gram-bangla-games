@@ -68,7 +68,7 @@ export function computeFlickSpeed(
   tune: BalanceTune,
 ): number {
   const t = Math.max(0, Math.min(1, power));
-  const curved = 1 - Math.pow(1 - t, 1.55);
+  const curved = Math.pow(t, CFG.POWER_CURVE_EXP);
   const preset = getArenaPreset(arena);
   return curved * CFG.MAX_FLICK_SPEED * pen.dragScale * tune.flickScale * preset.flickMult;
 }
@@ -271,90 +271,114 @@ function applyImpulseAtPoint(
 function resolvePenToPen(a: PenState, b: PenState, state: MatchState, events: PhysicsEvent[]): void {
   if (a.falling || b.falling || a.out || b.out) return;
 
-  const circlesA = getPenCircles(a);
-  const circlesB = getPenCircles(b);
   const aCfg = getArenaPreset(state.arena);
   const kbCap = state.tune.knockbackCap * aCfg.kbMult;
-  const eBase = Math.min(0.92, state.tune.restitution * aCfg.bounceMult);
+  const eBase = Math.min(0.94, state.tune.restitution * aCfg.bounceMult);
 
   let hit = false;
   let maxImpact = 0;
   let hitX = 0;
   let hitY = 0;
 
-  for (let i = 0; i < circlesA.length; i++) {
-    const ca = circlesA[i];
-    for (let j = 0; j < circlesB.length; j++) {
-      const cb = circlesB[j];
-      const dx = cb.x - ca.x;
-      const dy = cb.y - ca.y;
-      const distSq = dx * dx + dy * dy;
-      const minDist = ca.r + cb.r;
+  // Iterative deepest-contact manifold resolution with fresh positions each pass
+  // prevents multi-circle impulse cancellation and guarantees clean separation.
+  for (let iter = 0; iter < CFG.PEN_SOLVER_ITERATIONS; iter++) {
+    const circlesA = getPenCircles(a);
+    const circlesB = getPenCircles(b);
 
-      if (distSq < minDist * minDist && distSq > 1e-6) {
-        const dist = Math.sqrt(distSq);
-        const nx = dx / dist;
-        const ny = dy / dist;
-        const overlap = minDist - dist;
+    let bestOverlap = 0;
+    let bestNx = 0;
+    let bestNy = 0;
+    let bestCx = 0;
+    let bestCy = 0;
 
-        const totalInvMass = a.invMass + b.invMass;
-        const corr = (overlap / totalInvMass) * CFG.PEN_COLLISION_CORRECTION;
-        a.x -= nx * corr * a.invMass;
-        a.y -= ny * corr * a.invMass;
-        b.x += nx * corr * b.invMass;
-        b.y += ny * corr * b.invMass;
+    for (let i = 0; i < circlesA.length; i++) {
+      const ca = circlesA[i];
+      for (let j = 0; j < circlesB.length; j++) {
+        const cb = circlesB[j];
+        const dx = cb.x - ca.x;
+        const dy = cb.y - ca.y;
+        const distSq = dx * dx + dy * dy;
+        const minDist = ca.r + cb.r;
 
-        const cx = ca.x + nx * ca.r;
-        const cy = ca.y + ny * ca.r;
-
-        const rAx = cx - a.x;
-        const rAy = cy - a.y;
-        const rBx = cx - b.x;
-        const rBy = cy - b.y;
-        const vAx = a.vx - a.omega * rAy;
-        const vAy = a.vy + a.omega * rAx;
-        const vBx = b.vx - b.omega * rBy;
-        const vBy = b.vy + b.omega * rBx;
-        const rvx = vBx - vAx;
-        const rvy = vBy - vAy;
-        const vn = rvx * nx + rvy * ny;
-        if (vn > 0) continue;
-
-        const rACrossN = rAx * ny - rAy * nx;
-        const rBCrossN = rBx * ny - rBy * nx;
-        const denom =
-          a.invMass +
-          b.invMass +
-          rACrossN * rACrossN * a.invInertia +
-          rBCrossN * rBCrossN * b.invInertia;
-
-        const jImpulse = (-(1 + eBase) * vn) / denom;
-        applyImpulseAtPoint(a, -jImpulse * nx, -jImpulse * ny, cx, cy, kbCap);
-        applyImpulseAtPoint(b, jImpulse * nx, jImpulse * ny, cx, cy, kbCap);
-
-        // Tangential friction for realistic grazing spin
-        const tx = -ny;
-        const ty = nx;
-        const vt = rvx * tx + rvy * ty;
-        const rACrossT = rAx * ty - rAy * tx;
-        const rBCrossT = rBx * ty - rBy * tx;
-        const denomT =
-          a.invMass +
-          b.invMass +
-          rACrossT * rACrossT * a.invInertia +
-          rBCrossT * rBCrossT * b.invInertia;
-        let jt = -vt / denomT;
-        const mu = CFG.TANGENTIAL_FRICTION_MU;
-        jt = Math.max(-jImpulse * mu, Math.min(jImpulse * mu, jt));
-        applyImpulseAtPoint(a, -jt * tx, -jt * ty, cx, cy, kbCap);
-        applyImpulseAtPoint(b, jt * tx, jt * ty, cx, cy, kbCap);
-
-        hit = true;
-        if (Math.abs(vn) > maxImpact) {
-          maxImpact = Math.abs(vn);
-          hitX = cx;
-          hitY = cy;
+        if (distSq < minDist * minDist) {
+          const dist = Math.sqrt(distSq);
+          const overlap = minDist - dist;
+          if (overlap > bestOverlap) {
+            bestOverlap = overlap;
+            if (dist > 1e-6) {
+              bestNx = dx / dist;
+              bestNy = dy / dist;
+            } else {
+              const cdx = b.x - a.x;
+              const cdy = b.y - a.y;
+              const cLen = Math.hypot(cdx, cdy) || 1;
+              bestNx = cdx / cLen;
+              bestNy = cdy / cLen;
+            }
+            bestCx = ca.x + bestNx * ca.r;
+            bestCy = ca.y + bestNy * ca.r;
+          }
         }
+      }
+    }
+
+    if (bestOverlap <= 0) break;
+
+    const totalInvMass = a.invMass + b.invMass;
+    const sep = (bestOverlap * CFG.PEN_COLLISION_CORRECTION + CFG.PEN_SEPARATION_SLOP) / totalInvMass;
+    a.x -= bestNx * sep * a.invMass;
+    a.y -= bestNy * sep * a.invMass;
+    b.x += bestNx * sep * b.invMass;
+    b.y += bestNy * sep * b.invMass;
+
+    const rAx = bestCx - a.x;
+    const rAy = bestCy - a.y;
+    const rBx = bestCx - b.x;
+    const rBy = bestCy - b.y;
+    const vAx = a.vx - a.omega * rAy;
+    const vAy = a.vy + a.omega * rAx;
+    const vBx = b.vx - b.omega * rBy;
+    const vBy = b.vy + b.omega * rBx;
+    const rvx = vBx - vAx;
+    const rvy = vBy - vAy;
+    const vn = rvx * bestNx + rvy * bestNy;
+
+    if (vn < 0) {
+      const rACrossN = rAx * bestNy - rAy * bestNx;
+      const rBCrossN = rBx * bestNy - rBy * bestNx;
+      const denom =
+        a.invMass +
+        b.invMass +
+        rACrossN * rACrossN * a.invInertia +
+        rBCrossN * rBCrossN * b.invInertia;
+
+      const jImpulse = (-(1 + eBase) * vn) / denom;
+      applyImpulseAtPoint(a, -jImpulse * bestNx, -jImpulse * bestNy, bestCx, bestCy, kbCap);
+      applyImpulseAtPoint(b, jImpulse * bestNx, jImpulse * bestNy, bestCx, bestCy, kbCap);
+
+      // Light tangential friction for clean grazing spin without gluing pens together
+      const tx = -bestNy;
+      const ty = bestNx;
+      const vt = rvx * tx + rvy * ty;
+      const rACrossT = rAx * ty - rAy * tx;
+      const rBCrossT = rBx * ty - rBy * tx;
+      const denomT =
+        a.invMass +
+        b.invMass +
+        rACrossT * rACrossT * a.invInertia +
+        rBCrossT * rBCrossT * b.invInertia;
+      let jt = -vt / denomT;
+      const mu = CFG.TANGENTIAL_FRICTION_MU;
+      jt = Math.max(-jImpulse * mu, Math.min(jImpulse * mu, jt));
+      applyImpulseAtPoint(a, -jt * tx, -jt * ty, bestCx, bestCy, kbCap);
+      applyImpulseAtPoint(b, jt * tx, jt * ty, bestCx, bestCy, kbCap);
+
+      hit = true;
+      if (Math.abs(vn) > maxImpact) {
+        maxImpact = Math.abs(vn);
+        hitX = bestCx;
+        hitY = bestCy;
       }
     }
   }
@@ -432,22 +456,62 @@ function resolvePenToAABB(
   }
 }
 
-function tryEdgeCatchSave(pen: PenState, state: MatchState, events: PhysicsEvent[]): boolean {
-  if (pen.edgeSavesLeft <= 0) return false;
+/**
+ * Edge-catch save triggers ONLY on the desk lip itself (before crossing off the desk)
+ * AND ONLY when moving outward slowly (<= EDGE_SAVE_MAX_SPEED).
+ * Fast pens fly straight across the desk edge and fall immediately.
+ */
+function tryLipEdgeSave(pen: PenState, state: MatchState, events: PhysicsEvent[]): boolean {
+  if (pen.edgeSavesLeft <= 0 || pen.falling || pen.out) return false;
+  if (isOffDesk(pen)) return false;
+
   const d = CFG.DESK;
-  const pad = 10;
+  const band = CFG.EDGE_SAVE_BAND;
+  const speed = Math.hypot(pen.vx, pen.vy);
+  if (speed <= CFG.REST_LINEAR_EPS || speed > CFG.EDGE_SAVE_MAX_SPEED) {
+    return false;
+  }
+
+  const nearLeft = pen.x <= d.x + band && pen.vx < -10;
+  const nearRight = pen.x >= d.x + d.w - band && pen.vx > 10;
+  const nearTop = pen.y <= d.y + band && pen.vy < -10;
+  const nearBottom = pen.y >= d.y + d.h - band && pen.vy > 10;
+
+  if (!nearLeft && !nearRight && !nearTop && !nearBottom) {
+    return false;
+  }
+
+  const pad = CFG.EDGE_SAVE_PAD;
   pen.edgeSavesLeft -= 1;
   state.stats.edgeSavesUsed += 1;
 
   pen.x = Math.max(d.x + pad, Math.min(d.x + d.w - pad, pen.x));
   pen.y = Math.max(d.y + pad, Math.min(d.y + d.h - pad, pen.y));
-  pen.vx *= -0.14;
-  pen.vy *= -0.14;
-  pen.omega *= 0.28;
+  if (nearLeft || nearRight) pen.vx *= CFG.EDGE_SAVE_REBOUND;
+  if (nearTop || nearBottom) pen.vy *= CFG.EDGE_SAVE_REBOUND;
+  pen.omega *= 0.32;
   pen.wobbleTimer = 0.55;
 
   events.push({ type: 'edge_save', owner: pen.owner, x: pen.x, y: pen.y });
   return true;
+}
+
+function triggerFallAtDeskEdge(pen: PenState, events: PhysicsEvent[]): void {
+  const d = CFG.DESK;
+  // Clamp starting fall point to the exact desk boundary so the pen falls at the desk rim
+  // and never slides out into the decorative outer margin/frame.
+  pen.x = Math.max(d.x, Math.min(d.x + d.w, pen.x));
+  pen.y = Math.max(d.y, Math.min(d.y + d.h, pen.y));
+
+  const spd = Math.hypot(pen.vx, pen.vy);
+  if (spd > CFG.FALL_MAX_DRIFT_SPEED) {
+    const s = CFG.FALL_MAX_DRIFT_SPEED / spd;
+    pen.vx *= s;
+    pen.vy *= s;
+  }
+
+  pen.falling = true;
+  events.push({ type: 'fall_off', owner: pen.owner });
 }
 
 export function planAiShot(state: MatchState): ShotInput | null {
@@ -473,7 +537,7 @@ export function planAiShot(state: MatchState): ShotInput | null {
   if (aiNearEdge && state.difficulty !== 'easy') {
     targetX = cx + (drawRandom(state) - 0.5) * 80;
     targetY = cy + (drawRandom(state) - 0.5) * 60;
-    desiredDrag = 88;
+    desiredDrag = 72;
   } else {
     const distLeft = oppPen.x - d.x;
     const distRight = d.x + d.w - oppPen.x;
@@ -491,7 +555,7 @@ export function planAiShot(state: MatchState): ShotInput | null {
     targetX = oppPen.x + biasX;
     targetY = oppPen.y + biasY;
     const dist = Math.hypot(targetX - aiPen.x, targetY - aiPen.y);
-    desiredDrag = Math.min(CFG.MAX_DRAG_DIST, Math.max(70, dist * 0.45));
+    desiredDrag = Math.min(CFG.MAX_DRAG_DIST, Math.max(66, dist * 0.36));
   }
 
   const baseAngle = Math.atan2(targetY - aiPen.y, targetX - aiPen.x);
@@ -629,11 +693,14 @@ export function stepFixed(state: MatchState, dt: number = CFG.FIXED_DT): Physics
       }
 
       if (pen.falling) {
-        pen.x += pen.vx * subDt * 0.45;
-        pen.y += pen.vy * subDt * 0.45;
-        pen.fallProgress += subDt * 2.1;
-        pen.fallScale = Math.max(0.35, 1 - pen.fallProgress * 0.65);
-        pen.fallTilt += (pen.omega >= 0 ? 1 : -1) * subDt * 2.2;
+        const fallDamp = Math.exp(-CFG.FALL_DRIFT_DAMP * subDt);
+        pen.vx *= fallDamp;
+        pen.vy *= fallDamp;
+        pen.x += pen.vx * subDt;
+        pen.y += pen.vy * subDt;
+        pen.fallProgress += subDt * 2.2;
+        pen.fallScale = Math.max(0.32, 1 - pen.fallProgress * 0.68);
+        pen.fallTilt += (pen.omega >= 0 ? 1 : -1) * subDt * 2.4;
         pen.fallAlpha = Math.max(0, 1 - pen.fallProgress * 1.15);
         if (pen.fallProgress >= 1) {
           pen.out = true;
@@ -645,7 +712,7 @@ export function stepFixed(state: MatchState, dt: number = CFG.FIXED_DT): Physics
       pen.y += pen.vy * subDt;
       pen.theta += pen.omega * subDt;
 
-      // Desk friction + extra warning lip resistance
+      // Desk friction + subtle rim lip resistance
       const lipMult = isInLipZone(pen) ? CFG.LIP_FRICTION_MULT : 1.0;
       const linF = Math.exp(
         -pen.linearDamp * state.tune.frictionScale * aCfg.fricMult * lipMult * subDt,
@@ -683,15 +750,19 @@ export function stepFixed(state: MatchState, dt: number = CFG.FIXED_DT): Physics
         );
       }
 
-      if (isOffDesk(pen)) {
-        if (!tryEdgeCatchSave(pen, state, events)) {
-          pen.falling = true;
-          events.push({ type: 'fall_off', owner: pen.owner });
-        }
-      }
+      // Low-speed lip save BEFORE crossing the desk boundary
+      tryLipEdgeSave(pen, state, events);
     }
 
     resolvePenToPen(state.pens[0], state.pens[1], state, events);
+
+    // Enforce desk edge fall-off AFTER all collisions so a pushed pen falls immediately at the desk edge
+    for (const pen of state.pens) {
+      if (pen.out || pen.falling) continue;
+      if (isOffDesk(pen)) {
+        triggerFallAtDeskEdge(pen, events);
+      }
+    }
   }
 
   if (state.phase === 'simulating') {
