@@ -48,6 +48,21 @@ export const GAMES_CATALOG: readonly GameSummary[] = [
     featured: true,
   },
   {
+    id: 'pen-fight',
+    slug: 'pen-fight',
+    nameEn: 'Pen Fight',
+    nameBn: 'কলম টোক্কা',
+    subtitleBn: 'স্কুল বেঞ্চের কৌশল, স্পিন আর শেষ মুহূর্তের সেভ',
+    descriptionBn:
+      'কাঠের ডেস্কে কলম টেনে টোক্কা দিয়ে প্রতিপক্ষের কলম ফেলে দেওয়ার ক্লাসিক স্কুল-জীবনের খেলা — এআই বনাম অথবা এক ডিভাইসে ২ জন।',
+    status: 'featured',
+    playersLabelBn: '১–২ জন (এআই / ২ জন)',
+    durationLabelBn: '৩–৫ মিনিট',
+    categoryBn: 'স্কুল বেঞ্চের খেলা',
+    accent: 'marigold',
+    featured: true,
+  },
+  {
     id: 'gollachut',
     slug: 'gollachut',
     nameEn: 'Gollachut',

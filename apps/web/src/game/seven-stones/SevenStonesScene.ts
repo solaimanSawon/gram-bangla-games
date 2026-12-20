@@ -1036,15 +1036,21 @@ export class SevenStonesScene extends Phaser.Scene {
   }
 
   private stopAllMotion(): void {
-    this.player.setVelocity(0, 0);
-    this.playerBall.setVelocity(0, 0);
+    if (this.player.active && this.player.body) {
+      this.player.setVelocity(0, 0);
+    }
+    if (this.playerBall.active && this.playerBall.body) {
+      this.playerBall.setVelocity(0, 0);
+    }
     this.botWarningRing.setVisible(false);
     this.botTelegraphGraphics.clear();
     this.stoneMarkersGraphics.clear();
     this.clearAimIndicator();
 
     for (const entry of this.botBalls) {
-      entry.sprite.setVelocity(0, 0);
+      if (entry.sprite.active && entry.sprite.body) {
+        entry.sprite.setVelocity(0, 0);
+      }
     }
   }
 
