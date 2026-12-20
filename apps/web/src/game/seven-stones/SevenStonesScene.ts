@@ -23,6 +23,7 @@ export class SevenStonesScene extends Phaser.Scene {
 
   // Dynamic graphics & visual layers
   private centerRingGraphics!: Phaser.GameObjects.Graphics;
+  private stoneMarkersGraphics!: Phaser.GameObjects.Graphics;
   private stackGraphics!: Phaser.GameObjects.Graphics;
   private aimGraphics!: Phaser.GameObjects.Graphics;
   private botTelegraphGraphics!: Phaser.GameObjects.Graphics;
@@ -126,6 +127,7 @@ export class SevenStonesScene extends Phaser.Scene {
 
     this.syncShadowsAndAttachments();
     this.drawCenterRing();
+    this.drawScatteredStoneMarkers();
   }
 
   private createProceduralTextures(): void {
@@ -194,24 +196,28 @@ export class SevenStonesScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 7 distinct clay terracotta stone textures (largest index 0 to smallest index 6)
+    // 7 high-contrast dark reddish-brown clay stone textures with light outline (mobile-legible)
     CFG.COLORS.STONE_PALETTE.forEach((color, idx) => {
       const key = `clay-stone-${idx}`;
       if (this.textures.exists(key)) return;
       const g = this.add.graphics();
-      const w = 32 - idx * 2;
-      const h = 20 - Math.floor(idx * 0.8);
-      const cx = 20;
-      const cy = 20;
-      g.fillStyle(0x5e210f, 0.35);
-      g.fillEllipse(cx, cy + 4, w + 2, h);
+      const w = 38 - idx * 1.8;
+      const h = 24 - idx * 0.8;
+      const cx = 24;
+      const cy = 24;
+      // Soft dark shadow baked beneath tile
+      g.fillStyle(0x1f130d, 0.36);
+      g.fillEllipse(cx, cy + h * 0.36, w + 4, h * 0.72);
+      // Dark reddish-brown terracotta body
       g.fillStyle(color, 1);
-      g.fillRoundedRect(cx - w / 2, cy - h / 2, w, h, 6);
-      g.lineStyle(2, 0x6e2812, 0.9);
-      g.strokeRoundedRect(cx - w / 2, cy - h / 2, w, h, 6);
-      g.fillStyle(0xfef3c7, 0.3);
-      g.fillRoundedRect(cx - w / 2 + 4, cy - h / 2 + 3, w - 8, 3, 1.5);
-      g.generateTexture(key, 40, 40);
+      g.fillRoundedRect(cx - w / 2, cy - h / 2, w, h, 7);
+      // Crisp light outline for strong contrast against mud courtyard
+      g.lineStyle(2.5, CFG.COLORS.STONE_OUTLINE, 0.96);
+      g.strokeRoundedRect(cx - w / 2, cy - h / 2, w, h, 7);
+      // Subtle top bevel sheen
+      g.fillStyle(0xfde68a, 0.28);
+      g.fillRoundedRect(cx - w / 2 + 5, cy - h / 2 + 3.5, w - 10, 3.5, 1.5);
+      g.generateTexture(key, 48, 48);
       g.destroy();
     });
   }
@@ -296,6 +302,7 @@ export class SevenStonesScene extends Phaser.Scene {
 
   private createSceneObjects(): void {
     this.centerRingGraphics = this.add.graphics().setDepth(2);
+    this.stoneMarkersGraphics = this.add.graphics().setDepth(7);
     this.stackGraphics = this.add.graphics().setDepth(8);
     this.botTelegraphGraphics = this.add.graphics().setDepth(6);
     this.aimGraphics = this.add.graphics().setDepth(16);
@@ -341,11 +348,11 @@ export class SevenStonesScene extends Phaser.Scene {
       .setCollideWorldBounds(true);
     this.player.setCircle(CFG.PLAYER_RADIUS, 4, 4);
 
-    // Carried stone floating indicator
+    // Carried stone floating indicator above player head
     this.carriedStoneVisual = this.add
-      .image(CFG.PLAYER_START_X, CFG.PLAYER_START_Y - 26, 'clay-stone-2')
-      .setScale(0.75)
-      .setDepth(14)
+      .image(CFG.PLAYER_START_X, CFG.PLAYER_START_Y - 30, 'clay-stone-2')
+      .setScale(0.95)
+      .setDepth(15)
       .setVisible(false);
 
     // Player ball
@@ -366,8 +373,14 @@ export class SevenStonesScene extends Phaser.Scene {
 
     this.bot = this.add.image(CFG.CENTER_X, CFG.BOT_EDGE_INSET, 'bot-avatar').setDepth(11);
 
-    // Group for scattered clay stones
-    this.scatteredStonesGroup = this.physics.add.group();
+    // Group for scattered clay stones with explicit physics defaults so add() never wipes bounds/drag
+    this.scatteredStonesGroup = this.physics.add.group({
+      collideWorldBounds: true,
+      bounceX: CFG.STONE_BOUNCE,
+      bounceY: CFG.STONE_BOUNCE,
+      dragX: CFG.STONE_DRAG,
+      dragY: CFG.STONE_DRAG,
+    });
     this.physics.add.collider(this.scatteredStonesGroup, this.scatteredStonesGroup);
   }
 
@@ -436,6 +449,7 @@ export class SevenStonesScene extends Phaser.Scene {
   private resetRoundEntities(): void {
     this.isDraggingAim = false;
     this.clearAimIndicator();
+    this.stoneMarkersGraphics.clear();
     this.botTelegraphGraphics.clear();
     this.botWarningRing.setVisible(false);
     this.invulnerableMs = 0;
@@ -643,17 +657,24 @@ export class SevenStonesScene extends Phaser.Scene {
 
       const stone = this.physics.add
         .image(startX, startY, `clay-stone-${i}`)
-        .setDepth(8)
+        .setDepth(9)
+        .setActive(true)
+        .setVisible(true)
+        .setAlpha(1);
+
+      // Add to PhysicsGroup FIRST so group defaults cannot overwrite per-stone velocity/drag/bounds
+      this.scatteredStonesGroup.add(stone);
+
+      stone
         .setCollideWorldBounds(true)
         .setBounce(CFG.STONE_BOUNCE)
         .setDrag(CFG.STONE_DRAG);
 
-      stone.setCircle(CFG.STONE_RADIUS, 5, 5);
+      stone.setCircle(CFG.STONE_RADIUS, 24 - CFG.STONE_RADIUS, 24 - CFG.STONE_RADIUS);
       stone.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
       stone.setAngularVelocity(Phaser.Math.Between(-240, 240));
       stone.setAngularDrag(220);
 
-      this.scatteredStonesGroup.add(stone);
       this.scatteredStones.push({ index: i, sprite: stone, collected: false });
     }
 
@@ -700,10 +721,21 @@ export class SevenStonesScene extends Phaser.Scene {
 
   private updateStoneInteractions(): void {
     const snap = this.stateMachine.getSnapshot();
+    const minX = CFG.FIELD_PADDING_X + 28;
+    const maxX = CFG.WORLD_WIDTH - CFG.FIELD_PADDING_X - 28;
+    const minY = CFG.FIELD_PADDING_Y + 28;
+    const maxY = CFG.WORLD_HEIGHT - CFG.FIELD_PADDING_Y - 28;
 
-    // Gently keep settled stones outside center circle so player genuinely carries them back
+    // Keep all active stones strictly inside the courtyard and clear of the center circle
     for (const entry of this.scatteredStones) {
       if (entry.collected || !entry.sprite.active) continue;
+
+      const clampedX = Phaser.Math.Clamp(entry.sprite.x, minX, maxX);
+      const clampedY = Phaser.Math.Clamp(entry.sprite.y, minY, maxY);
+      if (clampedX !== entry.sprite.x || clampedY !== entry.sprite.y) {
+        entry.sprite.setPosition(clampedX, clampedY);
+      }
+
       const body = entry.sprite.body as Phaser.Physics.Arcade.Body;
       const speed = Math.hypot(body.velocity.x, body.velocity.y);
       const distCenter = Phaser.Math.Distance.Between(
@@ -903,16 +935,16 @@ export class SevenStonesScene extends Phaser.Scene {
     this.stackGraphics.clear();
     if (count <= 0) return;
 
-    const baseY = CFG.CENTER_Y + 24;
-    // Soft stack shadow
-    this.stackGraphics.fillStyle(0x574536, 0.35);
-    this.stackGraphics.fillEllipse(CFG.CENTER_X, baseY + 3, 62, 16);
+    const baseY = CFG.CENTER_Y + 26;
+    // Soft ground shadow beneath stacked stones
+    this.stackGraphics.fillStyle(0x1f130d, 0.4);
+    this.stackGraphics.fillEllipse(CFG.CENTER_X, baseY + 4, 70, 18);
 
     for (let i = 0; i < count; i++) {
-      const stoneWidth = 54 - i * 5;
-      const stoneHeight = 10;
-      const y = baseY - i * 8.5;
-      const color = CFG.COLORS.STONE_PALETTE[i] ?? 0xc2522d;
+      const stoneWidth = 60 - i * 5;
+      const stoneHeight = 11.5;
+      const y = baseY - i * 9.5;
+      const color = CFG.COLORS.STONE_PALETTE[i] ?? 0x6d1f18;
 
       this.stackGraphics.fillStyle(color, 1);
       this.stackGraphics.fillRoundedRect(
@@ -920,16 +952,44 @@ export class SevenStonesScene extends Phaser.Scene {
         y - stoneHeight,
         stoneWidth,
         stoneHeight,
-        4,
+        4.5,
       );
-      this.stackGraphics.lineStyle(1.6, 0x6e2812, 0.85);
+      this.stackGraphics.lineStyle(2, CFG.COLORS.STONE_OUTLINE, 0.95);
       this.stackGraphics.strokeRoundedRect(
         CFG.CENTER_X - stoneWidth / 2,
         y - stoneHeight,
         stoneWidth,
         stoneHeight,
-        4,
+        4.5,
       );
+    }
+  }
+
+  private drawScatteredStoneMarkers(): void {
+    this.stoneMarkersGraphics.clear();
+    if (this.stateMachine.getPhase() !== 'REBUILDING') return;
+
+    const pulse = (Math.sin(this.ringPulseTime * 4.5) + 1) * 0.5; // 0..1 gentle pulse
+    const ringRadius = 21 + pulse * 5;
+    const ringAlpha = 0.42 + (1 - pulse) * 0.43;
+
+    for (const entry of this.scatteredStones) {
+      if (entry.collected || !entry.sprite.active) continue;
+
+      const { x, y } = entry.sprite;
+      // Soft ground shadow
+      this.stoneMarkersGraphics.fillStyle(0x1f130d, 0.28);
+      this.stoneMarkersGraphics.fillEllipse(x, y + 11, 36, 12);
+
+      // Gentle pulsing marker ring so uncollected stones stand out while dodging
+      this.stoneMarkersGraphics.lineStyle(2.4, CFG.COLORS.STONE_MARKER_RING, ringAlpha);
+      this.stoneMarkersGraphics.strokeCircle(x, y, ringRadius);
+
+      this.stoneMarkersGraphics.lineStyle(1.4, CFG.COLORS.CENTER_RING_IDLE, ringAlpha * 0.8);
+      this.stoneMarkersGraphics.strokeCircle(x, y, ringRadius - 3.5);
+
+      // Subtle breathing scale on the stone sprite itself
+      entry.sprite.setScale(1 + pulse * 0.06);
     }
   }
 
@@ -971,7 +1031,7 @@ export class SevenStonesScene extends Phaser.Scene {
 
     if (this.carriedStoneVisual.visible) {
       const bob = Math.sin(this.ringPulseTime * 8) * 2.5;
-      this.carriedStoneVisual.setPosition(this.player.x, this.player.y - 26 + bob);
+      this.carriedStoneVisual.setPosition(this.player.x, this.player.y - 30 + bob);
     }
   }
 
@@ -980,6 +1040,7 @@ export class SevenStonesScene extends Phaser.Scene {
     this.playerBall.setVelocity(0, 0);
     this.botWarningRing.setVisible(false);
     this.botTelegraphGraphics.clear();
+    this.stoneMarkersGraphics.clear();
     this.clearAimIndicator();
 
     for (const entry of this.botBalls) {
