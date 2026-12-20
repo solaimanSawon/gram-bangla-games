@@ -65,6 +65,21 @@ export const GAMES_CATALOG: readonly GameSummary[] = [
     featured: true,
   },
   {
+    id: 'sholo-guti',
+    slug: 'sholo-guti',
+    nameEn: 'Sholo Guti (Sixteen Soldiers)',
+    nameBn: '১৬ গুটি',
+    subtitleBn: '৩৭ ঘরের ঐতিহ্যবাহী বোর্ডে বুদ্ধি ও চেইন-ক্যাপচারের লড়াই',
+    descriptionBn:
+      'মাটির উঠোনে চক-আঁকা ৩৭ ঘরের বোর্ডে ১৬ বনাম ১৬ গুটির চিরচেনা কৌশলগত খেলা — এআই (৩ লেভেল) অথবা এক ডিভাইসে ২ জন।',
+    status: 'featured',
+    playersLabelBn: '১–২ জন (এআই / ২ জন)',
+    durationLabelBn: '৫–১৫ মিনিট',
+    categoryBn: 'ঐতিহ্যবাহী বোর্ড খেলা',
+    accent: 'terracotta',
+    featured: true,
+  },
+  {
     id: 'gollachut',
     slug: 'gollachut',
     nameEn: 'Gollachut',

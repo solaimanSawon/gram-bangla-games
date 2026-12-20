@@ -8,8 +8,10 @@ import { HeroSection } from './components/HeroSection';
 import { PhaserStageModal } from './components/PhaserStageModal';
 import { PenFightCard } from './components/pen-fight/PenFightCard';
 import { PenFightModal } from './components/pen-fight/PenFightModal';
+import { SholoGutiCard } from './components/sholo-guti/SholoGutiCard';
+import { SholoGutiModal } from './components/sholo-guti/SholoGutiModal';
 
-type ActiveGameModal = 'seven-stones' | 'pen-fight' | null;
+type ActiveGameModal = 'seven-stones' | 'pen-fight' | 'sholo-guti' | null;
 
 function readInitialRoomCodeFromUrl(): string | undefined {
   if (typeof window === 'undefined') return undefined;
@@ -34,6 +36,8 @@ export function App() {
     GAMES_CATALOG.find((game) => game.id === 'seven-stones') ?? GAMES_CATALOG[0];
   const penFightGame =
     GAMES_CATALOG.find((game) => game.id === 'pen-fight') ?? GAMES_CATALOG[1];
+  const sholoGutiGame =
+    GAMES_CATALOG.find((game) => game.id === 'sholo-guti') ?? GAMES_CATALOG[2];
   const comingSoonGames = GAMES_CATALOG.filter(
     (game) => game.status === 'coming_soon',
   );
@@ -67,11 +71,11 @@ export function App() {
               </h2>
             </div>
             <p className="text-sm text-soil-500">
-              সাতচাড়া ও কলম টোক্কা — মোবাইল ও ডেস্কটপে সরাসরি খেলুন
+              সাতচাড়া, কলম টোক্কা ও ১৬ গুটি — মোবাইল ও ডেস্কটপে সরাসরি খেলুন
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             <FeaturedGameCard
               game={sevenStonesGame}
               onPlayNow={() => setActiveModal('seven-stones')}
@@ -80,6 +84,10 @@ export function App() {
               game={penFightGame}
               onPlayNow={() => openPenFight('offline')}
               onPlayOnline={() => openPenFight('online')}
+            />
+            <SholoGutiCard
+              game={sholoGutiGame}
+              onPlayNow={() => setActiveModal('sholo-guti')}
             />
           </div>
         </section>
@@ -98,6 +106,11 @@ export function App() {
         isOpen={activeModal === 'pen-fight'}
         initialView={penFightView}
         initialRoomCode={prefilledRoomCode}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <SholoGutiModal
+        isOpen={activeModal === 'sholo-guti'}
         onClose={() => setActiveModal(null)}
       />
     </div>
