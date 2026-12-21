@@ -21,6 +21,10 @@
     "./pen-fight": {
       "types": "./dist/pen-fight/index.d.ts",
       "import": "./dist/pen-fight/index.js"
+    },
+    "./carrom": {
+      "types": "./dist/carrom/index.d.ts",
+      "import": "./dist/carrom/index.js"
     }
   },
   "scripts": {

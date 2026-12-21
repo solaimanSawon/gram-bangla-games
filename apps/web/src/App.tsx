@@ -9,6 +9,8 @@ import { PhaserStageModal } from './components/PhaserStageModal';
 import { BaghChalCard } from './components/bagh-chal/BaghChalCard';
 import { BaghChalModal } from './components/bagh-chal/BaghChalModal';
 import { loadStoredBaghChalSession } from './components/bagh-chal/BaghChalOnlineView';
+import { CarromCard } from './components/carrom/CarromCard';
+import { CarromModal } from './components/carrom/CarromModal';
 import { LudoCard } from './components/ludo/LudoCard';
 import { LudoModal } from './components/ludo/LudoModal';
 import { loadStoredLudoSession } from './components/ludo/LudoOnlineView';
@@ -19,7 +21,14 @@ import { SholoGutiCard } from './components/sholo-guti/SholoGutiCard';
 import { SholoGutiModal } from './components/sholo-guti/SholoGutiModal';
 import { loadStoredSholoGutiSession } from './components/sholo-guti/SholoGutiOnlineView';
 
-type ActiveGameModal = 'seven-stones' | 'pen-fight' | 'sholo-guti' | 'bagh-chal' | 'ludo' | null;
+type ActiveGameModal =
+  | 'seven-stones'
+  | 'pen-fight'
+  | 'sholo-guti'
+  | 'bagh-chal'
+  | 'ludo'
+  | 'carrom'
+  | null;
 
 function readInitialRoomParams(): { code?: string; game?: OnlineGameType } {
   if (typeof window === 'undefined') return {};
@@ -125,6 +134,7 @@ export function App() {
   const baghChalGame =
     GAMES_CATALOG.find((game) => game.id === 'bagh-chal') ?? GAMES_CATALOG[3];
   const ludoGame = GAMES_CATALOG.find((game) => game.id === 'ludo') ?? GAMES_CATALOG[4];
+  const carromGame = GAMES_CATALOG.find((game) => game.id === 'carrom') ?? GAMES_CATALOG[5];
   const comingSoonGames = GAMES_CATALOG.filter((game) => game.status === 'coming_soon');
 
   const openPenFight = (view: 'offline' | 'online') => {
@@ -165,14 +175,14 @@ export function App() {
           <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-terracotta-100 px-3 py-1 text-xs font-bold text-terracotta-700">
-                ★ এখনই খেলার উপযোগী (৫টি খেলা)
+                ★ এখনই খেলার উপযোগী (৬টি খেলা)
               </span>
               <h2 className="mt-2 font-display text-2xl font-extrabold text-paddy-950 sm:text-3xl">
                 আজকের মূল আকর্ষণ
               </h2>
             </div>
             <p className="text-sm text-soil-500">
-              সাতচাড়া, কলম টোক্কা, ১৬ গুটি, বাঘ-ছাগল ও লুডু — সরাসরি খেলুন
+              সাতচাড়া, কলম টোক্কা, ১৬ গুটি, বাঘ-ছাগল, লুডু ও ক্যারাম — সরাসরি খেলুন
             </p>
           </div>
 
@@ -201,6 +211,7 @@ export function App() {
               onPlayNow={() => openLudo('offline')}
               onPlayOnline={() => openLudo('online')}
             />
+            <CarromCard game={carromGame} onPlayNow={() => setActiveModal('carrom')} />
           </div>
         </section>
 
@@ -241,6 +252,8 @@ export function App() {
         initialRoomCode={prefilledRoomCode}
         onClose={() => setActiveModal(null)}
       />
+
+      <CarromModal isOpen={activeModal === 'carrom'} onClose={() => setActiveModal(null)} />
     </div>
   );
 }

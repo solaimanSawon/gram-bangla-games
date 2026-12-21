@@ -113,6 +113,21 @@ export const GAMES_CATALOG: readonly GameSummary[] = [
     featured: true,
   },
   {
+    id: 'carrom',
+    slug: 'carrom',
+    nameEn: 'Carrom',
+    nameBn: 'ক্যারাম',
+    subtitleBn: 'পাউডার-মসৃণ বোর্ডে নিখুঁত স্ট্রাইক, রানি ঢাকা আর পকেট জয়ের আনন্দ',
+    descriptionBn:
+      'চার কোণের পকেটে সাদা-কালো গুটি ও লাল রানি ফেলার ক্লাসিক বোর্ড খেলা — এআই (৩ লেভেল) অথবা এক ডিভাইসে ২ জন, বেস্ট-অব-৩ বোর্ড।',
+    status: 'featured',
+    playersLabelBn: '১–২ জন (এআই / ২ জন)',
+    durationLabelBn: '৫–১২ মিনিট',
+    categoryBn: 'ক্লাসিক বোর্ড খেলা',
+    accent: 'terracotta',
+    featured: true,
+  },
+  {
     id: 'gollachut',
     slug: 'gollachut',
     nameEn: 'Gollachut',
