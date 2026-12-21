@@ -3,9 +3,10 @@ import type { GameSummary } from '@gram-bangla/shared';
 interface CarromCardProps {
   game: GameSummary;
   onPlayNow: () => void;
+  onPlayOnline: () => void;
 }
 
-export function CarromCard({ game, onPlayNow }: CarromCardProps) {
+export function CarromCard({ game, onPlayNow, onPlayOnline }: CarromCardProps) {
   return (
     <article
       data-testid="carrom-card"
@@ -153,17 +154,27 @@ export function CarromCard({ game, onPlayNow }: CarromCardProps) {
         </div>
 
         <div className="mt-5 flex flex-col gap-2.5 border-t border-cream-200/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            type="button"
-            data-testid="carrom-play-btn"
-            onClick={onPlayNow}
-            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-paddy-800 to-paddy-700 px-5 py-3 text-sm font-bold text-white shadow-md shadow-paddy-900/20 transition hover:from-paddy-900 hover:to-paddy-800 active:scale-[0.99]"
-          >
-            <span>▶ এখনই খেলুন</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="carrom-play-btn"
+              onClick={onPlayNow}
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-paddy-800 to-paddy-700 px-5 py-3 text-sm font-bold text-white shadow-md shadow-paddy-900/20 transition hover:from-paddy-900 hover:to-paddy-800 active:scale-[0.99]"
+            >
+              <span>▶ এখনই খেলুন</span>
+            </button>
+            <button
+              type="button"
+              data-testid="carrom-online-btn"
+              onClick={onPlayOnline}
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-paddy-600/40 bg-paddy-50 px-4 py-3 text-sm font-bold text-paddy-900 transition hover:bg-paddy-100 active:scale-[0.99]"
+            >
+              <span>🌐 অনলাইনে খেলুন</span>
+            </button>
+          </div>
 
           <p className="text-center text-xs text-soil-500 sm:text-right">
-            এআই বনাম • ২ জন (একই ডিভাইস)
+            এআই • ২ জন • অনলাইন ২ জন
           </p>
         </div>
       </div>

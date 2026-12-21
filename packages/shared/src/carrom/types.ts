@@ -53,6 +53,12 @@ export interface CarromMatchConfig {
   seed: number;
   mode: CarromMode;
   difficulty: CarromDifficulty;
+  /** Number of boards in the match: 1 (single board) or 3 (best of 3). Defaults to 3. */
+  totalBoards?: 1 | 3;
+  /** Whether covering the Queen awards +50 points. Defaults to true. */
+  queenPointsEnabled?: boolean;
+  /** Player who breaks on board 1 (0 or 1). Defaults to 0. */
+  firstTurn?: CarromPlayerIndex;
 }
 
 export interface CarromShotTracker {
@@ -69,6 +75,9 @@ export interface CarromState {
   difficulty: CarromDifficulty;
   phase: CarromPhase;
   boardNumber: number;
+  totalBoards: 1 | 3;
+  boardsToWin: 1 | 2;
+  queenPointsEnabled: boolean;
   turn: CarromPlayerIndex;
   firstTurnOfBoard: CarromPlayerIndex;
   /** Carried cumulative match scores across best-of-3 boards */

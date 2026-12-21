@@ -9,6 +9,7 @@ import { createApp, isAllowedOrigin } from './app.js';
 import { env } from './config/env.js';
 import { RoomRegistry } from './rooms/roomRegistry.js';
 import { registerBaghChalSocket } from './socket/registerBaghChalSocket.js';
+import { registerCarromSocket } from './socket/registerCarromSocket.js';
 import { registerLudoSocket } from './socket/registerLudoSocket.js';
 import { registerPenFightSocket } from './socket/registerPenFightSocket.js';
 import { registerSholoGutiSocket } from './socket/registerSholoGutiSocket.js';
@@ -67,6 +68,14 @@ registerSholoGutiSocket(io, registry, {
 });
 registerBaghChalSocket(io, registry, {
   turnTimeoutMs: validBoardTimeout,
+  reconnectWindowMs: validReconnectWindow,
+});
+const carromTimeoutOverride = Number(process.env.CARROM_SHOT_TIMEOUT_MS);
+registerCarromSocket(io, registry, {
+  shotTimeoutMs:
+    Number.isFinite(carromTimeoutOverride) && carromTimeoutOverride >= 2000
+      ? carromTimeoutOverride
+      : undefined,
   reconnectWindowMs: validReconnectWindow,
 });
 

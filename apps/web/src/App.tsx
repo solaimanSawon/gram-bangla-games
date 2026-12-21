@@ -11,6 +11,7 @@ import { BaghChalModal } from './components/bagh-chal/BaghChalModal';
 import { loadStoredBaghChalSession } from './components/bagh-chal/BaghChalOnlineView';
 import { CarromCard } from './components/carrom/CarromCard';
 import { CarromModal } from './components/carrom/CarromModal';
+import { loadStoredCarromSession } from './components/carrom/CarromOnlineView';
 import { LudoCard } from './components/ludo/LudoCard';
 import { LudoModal } from './components/ludo/LudoModal';
 import { loadStoredLudoSession } from './components/ludo/LudoOnlineView';
@@ -43,7 +44,8 @@ function readInitialRoomParams(): { code?: string; game?: OnlineGameType } {
     gameParam === 'ludo' ||
     gameParam === 'pen-fight' ||
     gameParam === 'sholo-guti' ||
-    gameParam === 'bagh-chal'
+    gameParam === 'bagh-chal' ||
+    gameParam === 'carrom'
   ) {
     return { code: cleaned, game: gameParam };
   }
@@ -59,6 +61,9 @@ function readInitialRoomParams(): { code?: string; game?: OnlineGameType } {
 
   const storedPf = loadStoredPenFightSession();
   if (storedPf && storedPf.code === cleaned) return { code: cleaned, game: 'pen-fight' };
+
+  const storedCr = loadStoredCarromSession();
+  if (storedCr && storedCr.code === cleaned) return { code: cleaned, game: 'carrom' };
 
   return { code: cleaned };
 }
@@ -82,11 +87,14 @@ export function App() {
   const [baghChalView, setBaghChalView] = useState<'offline' | 'online'>(
     initialParams.game === 'bagh-chal' ? 'online' : 'offline',
   );
+  const [carromView, setCarromView] = useState<'offline' | 'online'>(
+    initialParams.game === 'carrom' ? 'online' : 'offline',
+  );
   const [prefilledRoomCode, setPrefilledRoomCode] = useState<string | undefined>(
     initialParams.code,
   );
 
-  // Resolve plain ?room=CODE links against /api/rooms/:code for all 4 online games
+  // Resolve plain ?room=CODE links against /api/rooms/:code for all 5 online games
   useEffect(() => {
     if (!initialParams.code || initialParams.game) return;
     let cancelled = false;
@@ -108,6 +116,11 @@ export function App() {
           if (data.gameType === 'bagh-chal') {
             setBaghChalView('online');
             setActiveModal('bagh-chal');
+            return;
+          }
+          if (data.gameType === 'carrom') {
+            setCarromView('online');
+            setActiveModal('carrom');
             return;
           }
         }
@@ -161,6 +174,12 @@ export function App() {
     setActiveModal('bagh-chal');
   };
 
+  const openCarrom = (view: 'offline' | 'online') => {
+    setCarromView(view);
+    if (view === 'offline') setPrefilledRoomCode(undefined);
+    setActiveModal('carrom');
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-cream-50 text-soil-900">
       <Header />
@@ -211,7 +230,11 @@ export function App() {
               onPlayNow={() => openLudo('offline')}
               onPlayOnline={() => openLudo('online')}
             />
-            <CarromCard game={carromGame} onPlayNow={() => setActiveModal('carrom')} />
+            <CarromCard
+              game={carromGame}
+              onPlayNow={() => openCarrom('offline')}
+              onPlayOnline={() => openCarrom('online')}
+            />
           </div>
         </section>
 
@@ -253,7 +276,12 @@ export function App() {
         onClose={() => setActiveModal(null)}
       />
 
-      <CarromModal isOpen={activeModal === 'carrom'} onClose={() => setActiveModal(null)} />
+      <CarromModal
+        isOpen={activeModal === 'carrom'}
+        initialView={carromView}
+        initialRoomCode={prefilledRoomCode}
+        onClose={() => setActiveModal(null)}
+      />
     </div>
   );
 }

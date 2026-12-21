@@ -177,6 +177,11 @@ function prepareTurnPhase(state: CarromState): void {
 
 export function createCarromMatch(config: CarromMatchConfig, startInMenu = false): CarromState {
   const seed = normalizeCarromSeed(config.seed);
+  const totalBoards: 1 | 3 = config.totalBoards === 1 ? 1 : 3;
+  const boardsToWin: 1 | 2 = totalBoards === 1 ? 1 : 2;
+  const queenPointsEnabled = config.queenPointsEnabled ?? true;
+  const firstTurn: CarromPlayerIndex = config.firstTurn ?? 0;
+
   const state: CarromState = {
     seed,
     rngState: seed,
@@ -184,8 +189,11 @@ export function createCarromMatch(config: CarromMatchConfig, startInMenu = false
     difficulty: config.difficulty,
     phase: startInMenu ? 'menu' : 'place_and_aim',
     boardNumber: 1,
-    turn: 0,
-    firstTurnOfBoard: 0,
+    totalBoards,
+    boardsToWin,
+    queenPointsEnabled,
+    turn: firstTurn,
+    firstTurnOfBoard: firstTurn,
     scores: [0, 0],
     boardScores: [0, 0],
     boardsWon: [0, 0],
@@ -193,7 +201,7 @@ export function createCarromMatch(config: CarromMatchConfig, startInMenu = false
     coins: buildInitialCoins(),
     striker: {
       x: CFG.CENTER,
-      y: getBaselineY(0),
+      y: getBaselineY(firstTurn),
       vx: 0,
       vy: 0,
       radius: CFG.STRIKER_RADIUS,
@@ -633,16 +641,22 @@ function resolveShotOutcome(state: CarromState, events: CarromEvent[]): void {
 
   const msgs: string[] = [];
 
+  const queenPts = state.queenPointsEnabled ? CFG.POINTS_QUEEN : 0;
+
   // Resolve pending queen cover from previous shot
   if (wasPendingQueenByShooter) {
     if (ownPocketed.length > 0) {
-      state.scores[shooter] += CFG.POINTS_QUEEN;
-      state.boardScores[shooter] += CFG.POINTS_QUEEN;
+      state.scores[shooter] += queenPts;
+      state.boardScores[shooter] += queenPts;
       state.queenStatus = 'covered';
       state.queenCoveredBy = shooter;
       state.queenPendingBy = null;
       events.push({ type: 'queen_covered', owner: shooter });
-      msgs.push('👑 রানি ঢাকা হয়েছে (+৫০ পয়েন্ট)!');
+      msgs.push(
+        queenPts > 0
+          ? '👑 রানি ঢাকা হয়েছে (+৫০ পয়েন্ট)!'
+          : '👑 রানি ঢাকা হয়েছে (রানি পয়েন্ট বন্ধ)!',
+      );
     } else {
       returnCoinToCenter(state, queenCoin);
       state.queenStatus = 'returned';
@@ -657,13 +671,17 @@ function resolveShotOutcome(state: CarromState, events: CarromEvent[]): void {
     events.push({ type: 'queen_pocketed', owner: shooter });
     if (ownPocketed.length > 0) {
       // Pocketed queen + own coin in the same shot covers immediately
-      state.scores[shooter] += CFG.POINTS_QUEEN;
-      state.boardScores[shooter] += CFG.POINTS_QUEEN;
+      state.scores[shooter] += queenPts;
+      state.boardScores[shooter] += queenPts;
       state.queenStatus = 'covered';
       state.queenCoveredBy = shooter;
       state.queenPendingBy = null;
       events.push({ type: 'queen_covered', owner: shooter });
-      msgs.push('👑 রানি ও নিজের গুটি একসাথে পকেটে — +৫০ পয়েন্ট!');
+      msgs.push(
+        queenPts > 0
+          ? '👑 রানি ও নিজের গুটি একসাথে পকেটে — +৫০ পয়েন্ট!'
+          : '👑 রানি ও নিজের গুটি একসাথে পকেটে!',
+      );
     } else if (oppPocketed.length > 0) {
       // Opponent coin ends turn so cover cannot happen
       returnCoinToCenter(state, queenCoin);
@@ -674,7 +692,11 @@ function resolveShotOutcome(state: CarromState, events: CarromEvent[]): void {
     } else {
       state.queenStatus = 'pending_cover';
       state.queenPendingBy = shooter;
-      msgs.push('👑 রানি পকেটে! পরের শটে নিজের গুটি ফেলে রানি ঢাকুন (+৫০)।');
+      msgs.push(
+        queenPts > 0
+          ? '👑 রানি পকেটে! পরের শটে নিজের গুটি ফেলে রানি ঢাকুন (+৫০)।'
+          : '👑 রানি পকেটে! পরের শটে নিজের গুটি ফেলে রানি ঢাকুন।',
+      );
     }
   } else if (ownPocketed.length > 0 && oppPocketed.length === 0 && msgs.length === 0) {
     msgs.push(`দারুণ শট! +${ownPocketed.length * CFG.POINTS_OWN_COIN} পয়েন্ট — আবার শট নিন!`);
@@ -715,9 +737,9 @@ function resolveShotOutcome(state: CarromState, events: CarromEvent[]): void {
     state.lastBoardWinner = boardWinner;
 
     const matchFinished =
-      state.boardsWon[0] >= CFG.BOARDS_TO_WIN ||
-      state.boardsWon[1] >= CFG.BOARDS_TO_WIN ||
-      state.boardNumber >= CFG.TOTAL_BOARDS;
+      state.boardsWon[0] >= state.boardsToWin ||
+      state.boardsWon[1] >= state.boardsToWin ||
+      state.boardNumber >= state.totalBoards;
 
     events.push({
       type: 'board_won',
@@ -1172,6 +1194,32 @@ export function simulateCarromShotToSettle(
 /**
  * Deterministic 32-bit FNV-1a hex hash of the Carrom match state.
  */
+/**
+ * Passes the turn cleanly on shot timer expiry (no auto-shot).
+ * If the timed-out player had an uncovered pending Queen, it returns to center.
+ */
+export function passCarromTurnOnTimeout(state: CarromState): CarromEvent[] {
+  if (state.phase !== 'place_and_aim') return [];
+  const events: CarromEvent[] = [];
+  const shooter = state.turn;
+  const opponent: CarromPlayerIndex = shooter === 0 ? 1 : 0;
+
+  if (state.queenStatus === 'pending_cover' && state.queenPendingBy === shooter) {
+    const queenCoin = state.coins.find((c) => c.kind === 'queen');
+    if (queenCoin) {
+      returnCoinToCenter(state, queenCoin);
+    }
+    state.queenStatus = 'returned';
+    state.queenPendingBy = null;
+    events.push({ type: 'queen_returned' });
+  }
+
+  state.turn = opponent;
+  state.lastFoulBn = null;
+  prepareTurnPhase(state);
+  return events;
+}
+
 export function computeCarromStateHash(state: CarromState): string {
   const parts = [
     state.phase,

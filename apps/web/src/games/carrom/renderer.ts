@@ -656,6 +656,7 @@ export function renderCarromFrame(
   state: CarromState,
   fx: CarromVisualEffects,
   aimGuide: CarromAimGuide | null,
+  rotated = false,
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -664,6 +665,12 @@ export function renderCarromFrame(
 
   ctx.save();
   ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+
+  // Rotate 180° for Player 2 so their top baseline appears cleanly at the bottom of their screen
+  if (rotated) {
+    ctx.translate(CFG.BOARD_SIZE, CFG.BOARD_SIZE);
+    ctx.rotate(Math.PI);
+  }
 
   // Static board texture
   ctx.drawImage(boardTexture, 0, 0);

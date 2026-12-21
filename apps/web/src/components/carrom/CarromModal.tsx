@@ -26,9 +26,12 @@ import {
   updateCarromEffects,
   type CarromAimGuide,
 } from '../../games/carrom/renderer';
+import { CarromOnlineView } from './CarromOnlineView';
 
 interface CarromModalProps {
   isOpen: boolean;
+  initialView?: 'offline' | 'online';
+  initialRoomCode?: string;
   onClose: () => void;
 }
 
@@ -96,7 +99,12 @@ function extractHud(state: CarromState): CarromHudSnapshot {
   };
 }
 
-export function CarromModal({ isOpen, onClose }: CarromModalProps) {
+export function CarromModal({
+  isOpen,
+  initialView = 'offline',
+  initialRoomCode,
+  onClose,
+}: CarromModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const boardTexRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<CarromAudio>(new CarromAudio());
@@ -104,6 +112,9 @@ export function CarromModal({ isOpen, onClose }: CarromModalProps) {
   const accumulatorRef = useRef(0);
   const lastWallMsRef = useRef(0);
 
+  const [viewMode, setViewMode] = useState<'offline' | 'online'>(initialView);
+  const viewModeRef = useRef(viewMode);
+  viewModeRef.current = viewMode;
   const [mode, setMode] = useState<CarromMode>('ai');
   const [difficulty, setDifficulty] = useState<CarromDifficulty>('medium');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
@@ -209,6 +220,7 @@ export function CarromModal({ isOpen, onClose }: CarromModalProps) {
       boardTexRef.current = buildCarromBoardTexture();
     }
 
+    setViewMode(initialView);
     startNewMatch({ inMenu: true });
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -275,13 +287,15 @@ export function CarromModal({ isOpen, onClose }: CarromModalProps) {
       const visualDt = Math.min(CFG.MAX_FRAME_DT, Math.max(0, (ts - lastRenderTs) / 1000));
       lastRenderTs = ts;
 
-      stepPhysicsByWallClock(Date.now());
-      updateCarromEffects(fxRef.current, visualDt);
+      if (viewModeRef.current !== 'online') {
+        stepPhysicsByWallClock(Date.now());
+        updateCarromEffects(fxRef.current, visualDt);
 
-      const canvas = canvasRef.current;
-      const tex = boardTexRef.current;
-      if (canvas && tex) {
-        renderCarromFrame(canvas, tex, matchRef.current, fxRef.current, pointerRef.current.aim);
+        const canvas = canvasRef.current;
+        const tex = boardTexRef.current;
+        if (canvas && tex) {
+          renderCarromFrame(canvas, tex, matchRef.current, fxRef.current, pointerRef.current.aim);
+        }
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -502,38 +516,51 @@ export function CarromModal({ isOpen, onClose }: CarromModalProps) {
               ক্যারাম (Carrom)
             </h3>
             <p className="text-[11px] text-soil-500 sm:text-xs">
-              বেস্ট-অব-৩ বোর্ড • সাদা বনাম কালো ও লাল রানি
+              {viewMode === 'online'
+                ? 'অনলাইন রুম ও লাইভ শট সিঙ্ক • কোড শেয়ার করে বন্ধুর সাথে খেলুন'
+                : 'বেস্ট-অব-৩ বোর্ড • সাদা বনাম কালো ও লাল রানি'}
             </p>
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              data-testid="carrom-mute-btn"
-              onClick={handleToggleMute}
-              className={`cursor-pointer rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
-                soundEnabled
-                  ? 'border-paddy-600 bg-paddy-100 text-paddy-950'
-                  : 'border-cream-200 bg-cream-50 text-soil-500'
-              }`}
-            >
-              {soundEnabled ? '🔊 শব্দ' : '🔇 মিউট'}
-            </button>
-            <button
-              type="button"
-              data-testid="carrom-restart-btn"
-              onClick={() => startNewMatch({ inMenu: false })}
-              className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 transition hover:bg-paddy-50"
-            >
-              ↻ রিস্টার্ট
-            </button>
-            <button
-              type="button"
-              onClick={() => startNewMatch({ inMenu: true })}
-              className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-soil-700 transition hover:bg-cream-100"
-            >
-              মেনু
-            </button>
+            {viewMode === 'offline' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('online')}
+                  className="cursor-pointer rounded-xl border border-paddy-600/40 bg-paddy-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 transition hover:bg-paddy-100"
+                >
+                  🌐 অনলাইনে খেলুন
+                </button>
+                <button
+                  type="button"
+                  data-testid="carrom-mute-btn"
+                  onClick={handleToggleMute}
+                  className={`cursor-pointer rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
+                    soundEnabled
+                      ? 'border-paddy-600 bg-paddy-100 text-paddy-950'
+                      : 'border-cream-200 bg-cream-50 text-soil-500'
+                  }`}
+                >
+                  {soundEnabled ? '🔊 শব্দ' : '🔇 মিউট'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="carrom-restart-btn"
+                  onClick={() => startNewMatch({ inMenu: false })}
+                  className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-paddy-900 transition hover:bg-paddy-50"
+                >
+                  ↻ রিস্টার্ট
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startNewMatch({ inMenu: true })}
+                  className="cursor-pointer rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-soil-700 transition hover:bg-cream-100"
+                >
+                  মেনু
+                </button>
+              </>
+            ) : null}
             <button
               type="button"
               data-testid="carrom-home-btn"
@@ -545,7 +572,17 @@ export function CarromModal({ isOpen, onClose }: CarromModalProps) {
           </div>
         </div>
 
-        {/* Playable Stage Body */}
+        {viewMode === 'online' ? (
+          <CarromOnlineView
+            initialRoomCode={initialRoomCode}
+            onBackToOffline={() => {
+              setViewMode('offline');
+              startNewMatch({ inMenu: true });
+            }}
+            onBackHome={onClose}
+          />
+        ) : (
+        /* Playable Stage Body */
         <div className="space-y-2.5 p-2.5 sm:p-4">
           {/* Bangla Scoreboard + Queen & Board Status */}
           <div className="grid grid-cols-2 gap-2">
@@ -922,6 +959,7 @@ export function CarromModal({ isOpen, onClose }: CarromModalProps) {
             </p>
           </div>
         </div>
+        )}
       </div>
     </div>
   );
