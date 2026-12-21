@@ -13,6 +13,7 @@ import { registerCarromSocket } from './socket/registerCarromSocket.js';
 import { registerLudoSocket } from './socket/registerLudoSocket.js';
 import { registerPenFightSocket } from './socket/registerPenFightSocket.js';
 import { registerSholoGutiSocket } from './socket/registerSholoGutiSocket.js';
+import { registerSnakesLaddersSocket } from './socket/registerSnakesLaddersSocket.js';
 
 const registry = new RoomRegistry();
 const app = createApp(registry);
@@ -75,6 +76,13 @@ registerCarromSocket(io, registry, {
   shotTimeoutMs:
     Number.isFinite(carromTimeoutOverride) && carromTimeoutOverride >= 2000
       ? carromTimeoutOverride
+      : undefined,
+  reconnectWindowMs: validReconnectWindow,
+});
+registerSnakesLaddersSocket(io, registry, {
+  turnTimeoutMs:
+    Number.isFinite(turnTimeoutOverride) && turnTimeoutOverride >= 2000
+      ? turnTimeoutOverride
       : undefined,
   reconnectWindowMs: validReconnectWindow,
 });

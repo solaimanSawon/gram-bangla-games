@@ -9,6 +9,10 @@ import type {
   CarromServerToClientEvents,
 } from './carromOnline.js';
 import type {
+  SnakesLaddersClientToServerEvents,
+  SnakesLaddersServerToClientEvents,
+} from './snakesLaddersOnline.js';
+import type {
   AiDifficulty,
   LastRollRecord,
   LudoColor,
@@ -21,7 +25,13 @@ import type {
   SocketAck,
 } from './penFightLobby.js';
 
-export type OnlineGameType = 'pen-fight' | 'ludo' | 'sholo-guti' | 'bagh-chal' | 'carrom';
+export type OnlineGameType =
+  | 'pen-fight'
+  | 'ludo'
+  | 'sholo-guti'
+  | 'bagh-chal'
+  | 'carrom'
+  | 'snakes-ladders';
 
 export type LudoRoomStatus = 'lobby' | 'playing' | 'finished';
 
@@ -170,14 +180,16 @@ export interface GramBanglaClientToServerEvents
     LudoClientToServerEvents,
     SholoGutiClientToServerEvents,
     BaghChalClientToServerEvents,
-    CarromClientToServerEvents {}
+    CarromClientToServerEvents,
+    SnakesLaddersClientToServerEvents {}
 
 export interface GramBanglaServerToClientEvents
   extends PenFightServerToClientEvents,
     LudoServerToClientEvents,
     SholoGutiServerToClientEvents,
     BaghChalServerToClientEvents,
-    CarromServerToClientEvents {}
+    CarromServerToClientEvents,
+    SnakesLaddersServerToClientEvents {}
 
 export const LUDO_ONLINE_RULES = {
   ROOM_CODE_LENGTH: 6,

@@ -21,6 +21,9 @@ import { loadStoredPenFightSession } from './components/pen-fight/PenFightOnline
 import { SholoGutiCard } from './components/sholo-guti/SholoGutiCard';
 import { SholoGutiModal } from './components/sholo-guti/SholoGutiModal';
 import { loadStoredSholoGutiSession } from './components/sholo-guti/SholoGutiOnlineView';
+import { SnakesLaddersCard } from './components/snakes-ladders/SnakesLaddersCard';
+import { SnakesLaddersModal } from './components/snakes-ladders/SnakesLaddersModal';
+import { loadStoredSnakesLaddersSession } from './components/snakes-ladders/SnakesLaddersOnlineView';
 
 type ActiveGameModal =
   | 'seven-stones'
@@ -29,6 +32,7 @@ type ActiveGameModal =
   | 'bagh-chal'
   | 'ludo'
   | 'carrom'
+  | 'snakes-ladders'
   | null;
 
 function readInitialRoomParams(): { code?: string; game?: OnlineGameType } {
@@ -45,7 +49,8 @@ function readInitialRoomParams(): { code?: string; game?: OnlineGameType } {
     gameParam === 'pen-fight' ||
     gameParam === 'sholo-guti' ||
     gameParam === 'bagh-chal' ||
-    gameParam === 'carrom'
+    gameParam === 'carrom' ||
+    gameParam === 'snakes-ladders'
   ) {
     return { code: cleaned, game: gameParam };
   }
@@ -64,6 +69,9 @@ function readInitialRoomParams(): { code?: string; game?: OnlineGameType } {
 
   const storedCr = loadStoredCarromSession();
   if (storedCr && storedCr.code === cleaned) return { code: cleaned, game: 'carrom' };
+
+  const storedSl = loadStoredSnakesLaddersSession();
+  if (storedSl && storedSl.code === cleaned) return { code: cleaned, game: 'snakes-ladders' };
 
   return { code: cleaned };
 }
@@ -90,11 +98,14 @@ export function App() {
   const [carromView, setCarromView] = useState<'offline' | 'online'>(
     initialParams.game === 'carrom' ? 'online' : 'offline',
   );
+  const [snakesLaddersView, setSnakesLaddersView] = useState<'offline' | 'online'>(
+    initialParams.game === 'snakes-ladders' ? 'online' : 'offline',
+  );
   const [prefilledRoomCode, setPrefilledRoomCode] = useState<string | undefined>(
     initialParams.code,
   );
 
-  // Resolve plain ?room=CODE links against /api/rooms/:code for all 5 online games
+  // Resolve plain ?room=CODE links against /api/rooms/:code for all 6 online games
   useEffect(() => {
     if (!initialParams.code || initialParams.game) return;
     let cancelled = false;
@@ -123,6 +134,11 @@ export function App() {
             setActiveModal('carrom');
             return;
           }
+          if (data.gameType === 'snakes-ladders') {
+            setSnakesLaddersView('online');
+            setActiveModal('snakes-ladders');
+            return;
+          }
         }
       } catch {
         // Fallback below
@@ -148,6 +164,8 @@ export function App() {
     GAMES_CATALOG.find((game) => game.id === 'bagh-chal') ?? GAMES_CATALOG[3];
   const ludoGame = GAMES_CATALOG.find((game) => game.id === 'ludo') ?? GAMES_CATALOG[4];
   const carromGame = GAMES_CATALOG.find((game) => game.id === 'carrom') ?? GAMES_CATALOG[5];
+  const snakesLaddersGame =
+    GAMES_CATALOG.find((game) => game.id === 'snakes-ladders') ?? GAMES_CATALOG[6];
   const comingSoonGames = GAMES_CATALOG.filter((game) => game.status === 'coming_soon');
 
   const openPenFight = (view: 'offline' | 'online') => {
@@ -180,6 +198,12 @@ export function App() {
     setActiveModal('carrom');
   };
 
+  const openSnakesLadders = (view: 'offline' | 'online') => {
+    setSnakesLaddersView(view);
+    if (view === 'offline') setPrefilledRoomCode(undefined);
+    setActiveModal('snakes-ladders');
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-cream-50 text-soil-900">
       <Header />
@@ -194,14 +218,14 @@ export function App() {
           <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-terracotta-100 px-3 py-1 text-xs font-bold text-terracotta-700">
-                ★ এখনই খেলার উপযোগী (৬টি খেলা)
+                ★ এখনই খেলার উপযোগী (৭টি খেলা)
               </span>
               <h2 className="mt-2 font-display text-2xl font-extrabold text-paddy-950 sm:text-3xl">
                 আজকের মূল আকর্ষণ
               </h2>
             </div>
             <p className="text-sm text-soil-500">
-              সাতচাড়া, কলম টোক্কা, ১৬ গুটি, বাঘ-ছাগল, লুডু ও ক্যারাম — সরাসরি খেলুন
+              সাতচাড়া, কলম টোক্কা, ১৬ গুটি, বাঘ-ছাগল, লুডু, ক্যারাম ও সাপ-লুডু — সরাসরি খেলুন
             </p>
           </div>
 
@@ -234,6 +258,11 @@ export function App() {
               game={carromGame}
               onPlayNow={() => openCarrom('offline')}
               onPlayOnline={() => openCarrom('online')}
+            />
+            <SnakesLaddersCard
+              game={snakesLaddersGame}
+              onPlayNow={() => openSnakesLadders('offline')}
+              onPlayOnline={() => openSnakesLadders('online')}
             />
           </div>
         </section>
@@ -279,6 +308,13 @@ export function App() {
       <CarromModal
         isOpen={activeModal === 'carrom'}
         initialView={carromView}
+        initialRoomCode={prefilledRoomCode}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <SnakesLaddersModal
+        isOpen={activeModal === 'snakes-ladders'}
+        initialView={snakesLaddersView}
         initialRoomCode={prefilledRoomCode}
         onClose={() => setActiveModal(null)}
       />

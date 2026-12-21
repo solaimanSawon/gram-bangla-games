@@ -25,6 +25,10 @@
     "./carrom": {
       "types": "./dist/carrom/index.d.ts",
       "import": "./dist/carrom/index.js"
+    },
+    "./snakes-ladders": {
+      "types": "./dist/snakes-ladders/index.d.ts",
+      "import": "./dist/snakes-ladders/index.js"
     }
   },
   "scripts": {

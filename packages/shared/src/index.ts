@@ -3,6 +3,7 @@ export * from './ludo/index.js';
 export * from './ludoOnline.js';
 export * from './boardOnline.js';
 export * from './carromOnline.js';
+export * from './snakesLaddersOnline.js';
 
 export type GameStatus = 'featured' | 'coming_soon';
 
@@ -126,6 +127,21 @@ export const GAMES_CATALOG: readonly GameSummary[] = [
     durationLabelBn: '৫–১২ মিনিট',
     categoryBn: 'ক্লাসিক বোর্ড খেলা',
     accent: 'terracotta',
+    featured: true,
+  },
+  {
+    id: 'snakes-ladders',
+    slug: 'snakes-ladders',
+    nameEn: 'Snakes & Ladders',
+    nameBn: 'সাপ-লুডু',
+    subtitleBn: '১০০ ঘরের বোর্ডে মই বেয়ে ওঠা আর ৯৯-এর সাপ এড়ানোর চিরসবুজ আনন্দ',
+    descriptionBn:
+      'বাংলার ঘরে ঘরে প্রিয় ১০০ ঘরের সাপ ও মই খেলা — ১–৩টি এআই, এক ডিভাইসে ২ জন অথবা ২–৪ জনের অনলাইন রুমে খেলুন।',
+    status: 'featured',
+    playersLabelBn: '২–৪ জন (এআই / ২ জন / অনলাইন)',
+    durationLabelBn: '৪–১০ মিনিট',
+    categoryBn: 'পারিবারিক ইনডোর খেলা',
+    accent: 'paddy',
     featured: true,
   },
   {
