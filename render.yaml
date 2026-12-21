@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: gram-bangla-games
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install && npm run build
+    startCommand: npm run start --workspace=@gram-bangla/server
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_ORIGIN
+        value: https://gram-bangla-games.onrender.com
+      - key: VITE_API_URL
+        value: ""

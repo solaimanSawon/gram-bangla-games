@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { APP_META, GAMES_CATALOG, type HealthResponse } from '@gram-bangla/shared';
@@ -65,6 +68,19 @@ export function createApp(registry = new RoomRegistry()) {
       gameType,
     });
   });
+
+  // Serve the built web app from the same origin in production (single-service deploy).
+  const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');
+  if (fs.existsSync(path.join(webDist, 'index.html'))) {
+    app.use(express.static(webDist));
+    app.get('*', (req: Request, res: Response, next: NextFunction) => {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/socket.io/')) {
+        next();
+        return;
+      }
+      res.sendFile(path.join(webDist, 'index.html'));
+    });
+  }
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({
