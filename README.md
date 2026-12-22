@@ -1,5 +1,7 @@
 # GramBangla Games (গ্রামবাংলা গেমস)
 
+**Live Demo:** https://gram-bangla-games.onrender.com
+
 A responsive, mobile-first browser platform for traditional Bangladeshi village games — featuring **Seven Stones (সাতচাড়া)**, **Pen Fight (কলম টোক্কা)**, **Sholo Guti (১৬ গুটি)**, **Bagh-Chal (বাঘ-ছাগল)**, and **Ludo (লুডু — offline + 2–4 player online)**.
 
 ## Tech Stack
